@@ -62,6 +62,30 @@ app:
     retention-days: ${APP_AUDIT_LOG_RETENTION_DAYS}
   mail:
     from: ${APP_MAIL_FROM:hrmpro.system@gmail.com}
+  ai:
+    enabled: ${APP_AI_ENABLED:false}
+    provider: ${APP_AI_PROVIDER:mock}
+    model: ${APP_AI_MODEL:mock-model}
+    embedding-model: ${APP_AI_EMBEDDING_MODEL:mock-embedding}
+    timeout-ms: ${APP_AI_TIMEOUT_MS:10000}
+    cache-ttl-seconds: ${APP_AI_CACHE_TTL_SECONDS:3600}
+    max-input-chars: ${APP_AI_MAX_INPUT_CHARS:8000}
+    daily-user-limit: ${APP_AI_DAILY_USER_LIMIT:50}
+    monthly-tenant-limit: ${APP_AI_MONTHLY_TENANT_LIMIT:5000}
+    base-url: ${APP_AI_BASE_URL:https://api.openai.com/v1}
+    api-key: ${APP_AI_API_KEY:}
+    features:
+      jd-generator: ${APP_AI_FEATURE_JD_GENERATOR:false}
+      smart-email: ${APP_AI_FEATURE_SMART_EMAIL:false}
+      performance-review: ${APP_AI_FEATURE_PERFORMANCE_REVIEW:false}
+      chatbot: ${APP_AI_FEATURE_CHATBOT:false}
+      dashboard-insights: ${APP_AI_FEATURE_DASHBOARD_INSIGHTS:false}
+      attendance-anomaly: ${APP_AI_FEATURE_ATTENDANCE_ANOMALY:false}
+      resume-screening: ${APP_AI_FEATURE_RESUME_SCREENING:false}
+      knowledge-base: ${APP_AI_FEATURE_KNOWLEDGE_BASE:false}
+      payroll-anomaly: ${APP_AI_FEATURE_PAYROLL_ANOMALY:false}
+      interview-optimizer: ${APP_AI_FEATURE_INTERVIEW_OPTIMIZER:false}
+      turnover-prediction: ${APP_AI_FEATURE_TURNOVER_PREDICTION:false}
 
 logging:
   level:

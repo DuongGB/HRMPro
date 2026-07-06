@@ -112,6 +112,7 @@ class AuthServiceTest {
 
             when(authenticationManager.authenticate(any()))
                     .thenThrow(new BadCredentialsException("Bad credentials"));
+            when(redisTemplate.opsForValue()).thenReturn(valueOperations);
 
             assertThatThrownBy(() -> authService.login(request))
                     .isInstanceOf(BadCredentialsException.class);
