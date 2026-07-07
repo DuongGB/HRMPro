@@ -91,6 +91,7 @@ const PerformancePage: React.FC = () => {
 
   const isHR = can("performance:write");
   const isManager = user?.roles?.includes("MANAGER");
+  const canUsePerformanceAi = can("ai:performance") && (isManager || isHR);
 
   // Form State tạo đợt đánh giá (Review Cycle)
   const [isCreateCycleOpen, setIsCreateCycleOpen] = useState(false);
@@ -301,7 +302,9 @@ const PerformancePage: React.FC = () => {
 
   const handleGenerateReviewDraft = () => {
     if (!selectedReview) return;
-    generateReviewDraftMutation.mutate(selectedReview.id);
+    if (canUsePerformanceAi) {
+      generateReviewDraftMutation.mutate(selectedReview.id);
+    }
   };
 
   const handleApplyReviewDraft = () => {
@@ -779,13 +782,15 @@ const PerformancePage: React.FC = () => {
           </div>
 
           <form onSubmit={handleManagerEvalSubmit} className="space-y-6 pt-2">
-            <PerformanceReviewAiButton
-              draft={aiReviewDraft}
-              isGenerating={generateReviewDraftMutation.isPending}
-              onGenerate={handleGenerateReviewDraft}
-              onApply={handleApplyReviewDraft}
-              onDismiss={() => setAiReviewDraft(null)}
-            />
+            {canUsePerformanceAi && (
+              <PerformanceReviewAiButton
+                draft={aiReviewDraft}
+                isGenerating={generateReviewDraftMutation.isPending}
+                onGenerate={handleGenerateReviewDraft}
+                onApply={handleApplyReviewDraft}
+                onDismiss={() => setAiReviewDraft(null)}
+              />
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="review-draft-notes" className="text-sm font-semibold text-muted-foreground">

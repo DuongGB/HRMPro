@@ -78,10 +78,11 @@ const INTERVIEW_RESULT_LABELS: Record<string, string> = {
 
 const RecruitmentPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const { user } = usePermission();
+  const { user, can } = usePermission();
   const roles = user?.roles || [];
 
   const isRecruiter = roles.includes("RECRUITER");
+  const canUseRecruitmentAi = can("ai:recruitment") && isRecruiter;
 
   // Kanban Filter & Data
   const [selectedJobIdFilter, setSelectedJobIdFilter] = useState<string>("all");
@@ -202,7 +203,7 @@ const RecruitmentPage: React.FC = () => {
   const { data: interviewSuggestions = [], isLoading: isInterviewSuggestionsLoading } = useQuery({
     queryKey: ["interview-suggestions", interviewAppId],
     queryFn: () => recruitmentApi.getInterviewSuggestions(interviewAppId!),
-    enabled: isScheduleInterviewOpen && interviewAppId !== null,
+    enabled: canUseRecruitmentAi && isScheduleInterviewOpen && interviewAppId !== null,
   });
 
   const filteredInterviewers = employeeList.filter(emp => {
@@ -622,7 +623,7 @@ const RecruitmentPage: React.FC = () => {
                                 )}
                               </div>
 
-                              {isRecruiter && app.cvUrl && (
+                              {canUseRecruitmentAi && app.cvUrl && (
                                 <Button
                                   size="sm"
                                   variant="outline"
@@ -927,18 +928,20 @@ const RecruitmentPage: React.FC = () => {
                 className="[color-scheme:dark] dark:[color-scheme:dark]"
               />
             </div>
-            <JobDescriptionAiButton
-              title={jobTitle}
-              departmentName={selectedJobDepartment?.name || ""}
-              positionName={selectedJobPosition?.name || ""}
-              salaryRange={jobSalary}
-              headcount={jobHeadcount}
-              disabled={createJobMutation.isPending}
-              onApply={(generated) => {
-                setJobDesc(generated.description);
-                setJobReq(generated.requirements);
-              }}
-            />
+            {canUseRecruitmentAi && (
+              <JobDescriptionAiButton
+                title={jobTitle}
+                departmentName={selectedJobDepartment?.name || ""}
+                positionName={selectedJobPosition?.name || ""}
+                salaryRange={jobSalary}
+                headcount={jobHeadcount}
+                disabled={createJobMutation.isPending}
+                onApply={(generated) => {
+                  setJobDesc(generated.description);
+                  setJobReq(generated.requirements);
+                }}
+              />
+            )}
             <div className="space-y-2">
               <Label htmlFor="job-desc">Mô tả công việc</Label>
               <Textarea
@@ -1017,11 +1020,13 @@ const RecruitmentPage: React.FC = () => {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleScheduleInterviewSubmit} className="space-y-4">
-            <InterviewSuggestionPanel
-              suggestions={interviewSuggestions}
-              isLoading={isInterviewSuggestionsLoading}
-              onApply={applyInterviewSuggestion}
-            />
+            {canUseRecruitmentAi && (
+              <InterviewSuggestionPanel
+                suggestions={interviewSuggestions}
+                isLoading={isInterviewSuggestionsLoading}
+                onApply={applyInterviewSuggestion}
+              />
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="int-round">Vòng phỏng vấn</Label>
@@ -1304,7 +1309,7 @@ const RecruitmentPage: React.FC = () => {
                     ) : (
                       <p className="text-xs text-muted-foreground">Chưa có kết quả sàng lọc AI cho hồ sơ này.</p>
                     )}
-                    {isRecruiter && viewingApp.cvUrl && (
+                    {canUseRecruitmentAi && viewingApp.cvUrl && (
                       <Button
                         type="button"
                         variant="outline"

@@ -104,7 +104,7 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload, label, v
 };
 
 const DashboardPage: React.FC = () => {
-  const { user, userRoles } = usePermission();
+  const { user, userRoles, can } = usePermission();
 
   const isHR = userRoles.some(r => ["SUPER_ADMIN", "HR_ADMIN", "HR_STAFF"].includes(r));
   const isManager = userRoles.includes("MANAGER");
@@ -122,25 +122,25 @@ const DashboardPage: React.FC = () => {
     enabled: isEmployee,
   });
 
-  const canViewAiInsights = isHR || isManager || isRecruiter;
+  const canViewAiInsights = can("ai:use") && (isHR || isManager || isRecruiter);
   const { data: aiInsight, isLoading: isAiInsightLoading } = useQuery<AiInsightResponse>({
     queryKey: ["dashboard-ai-insights", user?.id, userRoles],
     queryFn: reportApi.getAiInsights,
     enabled: canViewAiInsights && !isEmployee,
   });
 
-  const canViewAttendanceWarnings = isHR || isManager;
+  const canViewAttendanceWarnings = can("ai:use") && (isHR || isManager);
   const { data: attendanceAnomalies, isLoading: isAttendanceAnomaliesLoading } = useQuery<AttendanceAnomalyResponse[]>({
     queryKey: ["dashboard-attendance-anomalies", user?.id, userRoles],
     queryFn: reportApi.getAttendanceAnomalies,
     enabled: canViewAttendanceWarnings && !isEmployee,
   });
 
-  const canViewTurnoverRisk = isHR || isManager;
+  const canViewTurnoverRisk = can("ai:use") && (isHR || isManager);
   const { data: turnoverReadiness, isLoading: isTurnoverReadinessLoading } = useQuery<TurnoverRiskReadinessResponse>({
     queryKey: ["dashboard-turnover-readiness", user?.id, userRoles],
     queryFn: reportApi.getTurnoverRiskReadiness,
-    enabled: isHR && !isEmployee,
+    enabled: can("ai:use") && isHR && !isEmployee,
   });
   const { data: turnoverRisks, isLoading: isTurnoverRisksLoading } = useQuery<TurnoverRiskItemResponse[]>({
     queryKey: ["dashboard-turnover-risks", user?.id, userRoles],

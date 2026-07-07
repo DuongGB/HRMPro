@@ -7,6 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { MessageCircle, X, Send, Search, ChevronLeft } from 'lucide-react';
 import api from '../../config/api';
+import { usePermission } from '../../hooks/usePermission';
 
 interface ChatMessage {
   id: string;
@@ -33,7 +34,9 @@ const AI_BOT_ID = 0;
 
 const ChatWidget: React.FC = () => {
   const { isConnected, stompClient } = useWebSocket();
+  const { can } = usePermission();
   const currentUser = useAppSelector((state: any) => state.auth.user);
+  const canUseAiChat = can('ai:use');
 
   const [isOpen, setIsOpen] = useState(false);
   const [activeContact, setActiveContact] = useState<{ id: number, name: string, avatar?: string } | null>(null);
@@ -77,11 +80,12 @@ const ChatWidget: React.FC = () => {
       const res = await api.get('/chat/contacts', {
         params: { search: search || undefined, page: 0, size: 20 }
       });
-      setContacts(res.data || []);
+      const fetchedContacts = (res.data || []) as ChatContact[];
+      setContacts(canUseAiChat ? fetchedContacts : fetchedContacts.filter(contact => contact.id !== AI_BOT_ID));
     } catch (error) {
       console.error("Error fetching chat contacts", error);
     }
-  }, [search]);
+  }, [search, canUseAiChat]);
 
   useEffect(() => {
     if (isOpen && !activeContact) {
@@ -192,6 +196,7 @@ const ChatWidget: React.FC = () => {
 
   const handleSendMessage = () => {
     if (!inputValue.trim() || !activeContact || !currentUser?.employeeId || !stompClient) return;
+    if (activeContact.id === AI_BOT_ID && !canUseAiChat) return;
     
     const payload = {
       senderId: currentUser.employeeId,

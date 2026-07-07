@@ -70,12 +70,13 @@ const ALLOWANCE_TYPE_LABELS: Record<string, string> = {
 
 const PayrollPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const { user } = usePermission();
+  const { user, can } = usePermission();
   const roles = user?.roles || [];
 
   const isSuperAdmin = roles.includes("SUPER_ADMIN");
   const isHRAdmin = roles.includes("HR_ADMIN");
   const isHR = roles.some(r => ["SUPER_ADMIN", "HR_ADMIN", "HR_STAFF"].includes(r));
+  const canUsePayrollAi = can("ai:payroll") && isHR;
 
   // State quản lý tab đang chọn
   const [activeMainTab, setActiveMainTab] = useState("my-payslips");
@@ -145,7 +146,7 @@ const PayrollPage: React.FC = () => {
   const { data: payrollAnomalies = [] } = useQuery({
     queryKey: ["payroll-anomalies", runIdNumber],
     queryFn: () => payrollApi.getRunAnomalies(runIdNumber!),
-    enabled: isHR && runIdNumber !== null,
+    enabled: canUsePayrollAi && runIdNumber !== null,
   });
 
   // 4. Lấy danh sách cấu hình lương gốc (Super Admin)
@@ -622,7 +623,7 @@ const PayrollPage: React.FC = () => {
               )}
             </Card>
 
-            {runIdNumber && (
+            {canUsePayrollAi && runIdNumber && (
               <PayrollAnomalyReviewPanel
                 anomalies={payrollAnomalies}
                 canConfirmWarnings={isHRAdmin && currentRun?.status === "COMPLETED"}

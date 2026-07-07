@@ -24,6 +24,8 @@
 
 > **Phase 7 status 2026-07-07:** Employee Turnover Prediction is implemented as explainable rule-based v1 scoring gated by data readiness. HR admins can view readiness, HR/Managers can view scoped at-risk employee lists, risk snapshots are persisted, and dashboard turnover rate is calculated from employee termination data instead of the previous hardcoded value. Targeted Phase 7 backend tests pass, the non-Docker backend suite passes, and frontend build passes. Frontend lint remains blocked by the existing baseline; full backend `mvn verify` remains blocked without Docker/Testcontainers; Playwright e2e is blocked in auth setup waiting for login navigation.
 
+> **Cross-phase quality gate audit 2026-07-07:** Backend AI endpoints have controller-level `@PreAuthorize`, provider calls route through `AiPromptService` for masking and audit logging, and frontend AI surfaces now use shared `ai:*` permission guards. Frontend build passes after the guard cleanup. Frontend lint remains blocked by the existing baseline; full backend Docker/Testcontainers verification and Playwright e2e remain environment/auth blocked.
+
 **Architecture:** Add a shared `module/ai` backend layer for provider abstraction, prompt orchestration, masking, audit, usage policy, and feature flags. Business modules call this layer through module-specific AI services, while frontend modules expose narrow AI actions inside existing HR workflows.
 
 **Tech Stack:** Spring Boot 3.3, Java 17, Spring AI-compatible provider abstraction, PostgreSQL/Flyway, Redis cache, MongoDB chat history, MinIO documents, React 19, TypeScript, TanStack Query, Tailwind/Radix UI, Playwright.
@@ -556,11 +558,11 @@
 
 ## Cross-Phase Quality Gates
 
-- [ ] Every AI endpoint has `@PreAuthorize` and a frontend permission guard.
+- [x] Every AI endpoint has `@PreAuthorize` and a frontend permission guard.
 
 - [ ] Every AI provider call has a timeout and deterministic fallback behavior.
 
-- [ ] Every provider call records an audit entry without raw sensitive prompt content.
+- [x] Every provider call records an audit entry without raw sensitive prompt content.
 
 - [ ] Every generated output is review-before-apply for business-changing actions.
 
