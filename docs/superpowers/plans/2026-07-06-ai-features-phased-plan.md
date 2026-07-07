@@ -26,6 +26,8 @@
 
 > **Cross-phase quality gate audit 2026-07-07:** Backend AI endpoints have controller-level `@PreAuthorize`, provider calls route through `AiPromptService` for masking and audit logging, and frontend AI surfaces now use shared `ai:*` permission guards. Frontend build passes after the guard cleanup. Frontend lint remains blocked by the existing baseline; full backend Docker/Testcontainers verification and Playwright e2e remain environment/auth blocked.
 
+> **Cross-phase provider fallback audit 2026-07-07:** `SpringAiProvider` uses configured connect/read timeouts and `AiPromptService` now falls back to deterministic `MockAiProvider` output when the primary provider fails after usage policy validation. Policy/security failures do not fallback. Targeted AI tests pass and the non-Docker backend suite passes.
+
 **Architecture:** Add a shared `module/ai` backend layer for provider abstraction, prompt orchestration, masking, audit, usage policy, and feature flags. Business modules call this layer through module-specific AI services, while frontend modules expose narrow AI actions inside existing HR workflows.
 
 **Tech Stack:** Spring Boot 3.3, Java 17, Spring AI-compatible provider abstraction, PostgreSQL/Flyway, Redis cache, MongoDB chat history, MinIO documents, React 19, TypeScript, TanStack Query, Tailwind/Radix UI, Playwright.
@@ -560,7 +562,7 @@
 
 - [x] Every AI endpoint has `@PreAuthorize` and a frontend permission guard.
 
-- [ ] Every AI provider call has a timeout and deterministic fallback behavior.
+- [x] Every AI provider call has a timeout and deterministic fallback behavior.
 
 - [x] Every provider call records an audit entry without raw sensitive prompt content.
 
