@@ -59,6 +59,27 @@ export interface EmployeeDashboardResponse {
   pendingAttendanceAdjustments: number;
 }
 
+export interface AiInsightResponse {
+  summary: string;
+  recommendations: string[];
+  riskHighlights: string[];
+  generatedBy: string;
+}
+
+export interface AttendanceAnomalyResponse {
+  id: number;
+  employeeId: number;
+  employeeCode: string | null;
+  employeeName: string | null;
+  ruleCode: string;
+  severity: string;
+  periodStart: string;
+  periodEnd: string;
+  message: string;
+  status: string;
+  detectedAt: string;
+}
+
 export const reportApi = {
   getDashboardReport: async (): Promise<DashboardReportResponse> => {
     const response = (await api.get("/dashboard/reports")) as any;
@@ -66,6 +87,14 @@ export const reportApi = {
   },
   getEmployeeDashboard: async (): Promise<EmployeeDashboardResponse> => {
     const response = (await api.get("/dashboard/employee")) as any;
+    return response.data;
+  },
+  getAiInsights: async (): Promise<AiInsightResponse> => {
+    const response = (await api.get("/dashboard/ai-insights")) as { data: AiInsightResponse };
+    return response.data;
+  },
+  getAttendanceAnomalies: async (): Promise<AttendanceAnomalyResponse[]> => {
+    const response = (await api.get("/dashboard/attendance-anomalies")) as { data: AttendanceAnomalyResponse[] };
     return response.data;
   },
 };

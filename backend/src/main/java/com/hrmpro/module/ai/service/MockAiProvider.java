@@ -31,6 +31,15 @@ public class MockAiProvider implements AiProvider {
                     }
                     """,
             "CHATBOT", "Cau tra loi HR mau tu MockAiProvider."
+            ,
+            "DASHBOARD_INSIGHTS", """
+                    {
+                      "summary": "Tom tat dashboard tu MockAiProvider.",
+                      "recommendations": ["Theo doi bien dong tuyen dung", "Kiem tra du lieu cham cong"],
+                      "riskHighlights": ["Chi phi luong can duoc theo doi"],
+                      "generatedBy": "mock"
+                    }
+                    """
     );
 
     public MockAiProvider(AiProperties properties) {

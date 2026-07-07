@@ -1,6 +1,7 @@
 package com.hrmpro.common.scheduler;
 
 import com.hrmpro.common.service.EmailService;
+import com.hrmpro.module.attendance.service.AttendanceAnomalyService;
 import com.hrmpro.module.employee.entity.Contract;
 import com.hrmpro.module.employee.entity.Employee;
 import com.hrmpro.module.leave.entity.LeaveBalance;
@@ -42,6 +43,7 @@ public class HrmAutomationScheduler {
     private final LeaveTypeRepository leaveTypeRepository;
     private final EmailService emailService;
     private final NotificationService notificationService;
+    private final AttendanceAnomalyService attendanceAnomalyService;
 
     /**
      * Hàm sinh HTML Template Email dùng chung, đảm bảo tính thẩm mỹ, nhất quán và responsive
@@ -388,6 +390,21 @@ public class HrmAutomationScheduler {
             }
         } catch (Exception e) {
             log.error("Lỗi khi cập nhật phép thâm niên: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Tac vu 5: Phat hien bat thuong cham cong hang ngay sau khi du lieu tong hop da san sang.
+     */
+    @Scheduled(cron = "0 30 1 * * ?")
+    @Transactional
+    public void attendanceAnomalyDetectionJob() {
+        log.info("Bat dau tac vu phat hien bat thuong cham cong...");
+        try {
+            int detected = attendanceAnomalyService.detectDailyAnomalies().size();
+            log.info("Da phat hien {} canh bao cham cong moi.", detected);
+        } catch (Exception e) {
+            log.error("Loi khi phat hien bat thuong cham cong: {}", e.getMessage());
         }
     }
 }

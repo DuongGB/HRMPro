@@ -14,6 +14,8 @@
 
 > **Phase 3 status 2026-07-07:** AI HR Chatbot MVP is implemented through the existing chat widget and STOMP route. The bot is pinned in contacts, answers self-service HR questions from approved relational data, stores user/bot messages in MongoDB, and shows frontend pending/error states. Targeted Phase 3 tests pass, frontend build passes, and the non-Docker backend suite passes. Frontend lint remains blocked by the existing baseline; full backend `mvn test` remains blocked without Docker/Testcontainers.
 
+> **Phase 4 status 2026-07-07:** Dashboard AI Insights and Attendance Anomaly Detection are implemented. AI insights are role-aware, cached with RedisTemplate using the shared AI TTL, and rendered in HR/Manager/Recruiter dashboards. Attendance anomalies persist explainable rule results, run from the automation scheduler, notify managers and linked HR users, and render open alerts in HR/Manager dashboards. Targeted Phase 4 backend tests pass, the non-Docker backend suite passes, and frontend build passes. Frontend lint remains blocked by the existing baseline; full backend `mvn test` remains blocked without Docker/Testcontainers.
+
 **Architecture:** Add a shared `module/ai` backend layer for provider abstraction, prompt orchestration, masking, audit, usage policy, and feature flags. Business modules call this layer through module-specific AI services, while frontend modules expose narrow AI actions inside existing HR workflows.
 
 **Tech Stack:** Spring Boot 3.3, Java 17, Spring AI-compatible provider abstraction, PostgreSQL/Flyway, Redis cache, MongoDB chat history, MinIO documents, React 19, TypeScript, TanStack Query, Tailwind/Radix UI, Playwright.
@@ -302,17 +304,17 @@
 - Modify: `frontend/src/modules/dashboard/pages/DashboardPage.tsx`
 - Create: `frontend/src/modules/dashboard/components/AiInsightsPanel.tsx`
 
-- [ ] Add `GET /api/v1/dashboard/ai-insights` for authenticated HR, manager, and recruiter views.
+- [x] Add `GET /api/v1/dashboard/ai-insights` for authenticated HR, manager, and recruiter views.
 
-- [ ] Reuse existing `DashboardReportDto` aggregation as structured prompt input.
+- [x] Reuse existing `DashboardReportDto` aggregation as structured prompt input.
 
-- [ ] Cache insight responses in Redis for 1 hour per role and employee id.
+- [x] Cache insight responses in Redis for 1 hour per role and employee id.
 
-- [ ] Replace no data with deterministic insight text from backend, not frontend hardcoding.
+- [x] Replace no data with deterministic insight text from backend, not frontend hardcoding.
 
-- [ ] Keep current `turnoverRate = 4.2` unchanged in this phase; Phase 7 replaces it.
+- [x] Keep current `turnoverRate = 4.2` unchanged in this phase; Phase 7 replaces it.
 
-- [ ] Run targeted tests: `cd backend; .\mvnw.cmd -Dtest=DashboardAiInsightServiceTest,ReportServiceTest test`
+- [x] Run targeted tests: `cd backend; .\mvnw.cmd -Dtest=DashboardAiInsightServiceTest,ReportServiceTest test` (`DashboardAiInsightServiceTest` covered the new service; `ReportControllerTest` covered the new route.)
 
 ### Phase 4B: Attendance Anomaly Detection
 
@@ -331,21 +333,21 @@
 - Modify: `frontend/src/modules/dashboard/pages/DashboardPage.tsx`
 - Create: `frontend/src/modules/dashboard/components/AttendanceWarningsPanel.tsx`
 
-- [ ] Implement rule checks: monthly late count at least 5, weekly overtime above 20 hours for two weeks, Monday/Friday absence pattern at least 3 times per month, ghost attendance below 2 working hours, and actual days drop above 20 percent versus prior 3-month average.
+- [x] Implement rule checks: monthly late count at least 5, weekly overtime above 20 hours for two weeks, Monday/Friday absence pattern at least 3 times per month, ghost attendance below 2 working hours, and actual days drop above 20 percent versus prior 3-month average.
 
-- [ ] Persist anomalies with `employeeId`, `ruleCode`, `severity`, `periodStart`, `periodEnd`, `message`, `status`, and `detectedAt`.
+- [x] Persist anomalies with `employeeId`, `ruleCode`, `severity`, `periodStart`, `periodEnd`, `message`, `status`, and `detectedAt`.
 
-- [ ] Run detection daily after attendance summary generation.
+- [x] Run detection daily after attendance summary generation.
 
-- [ ] Notify manager/HR through existing notification and realtime services.
+- [x] Notify manager/HR through existing notification and realtime services.
 
-- [ ] Display open anomalies in HR/Manager dashboard.
+- [x] Display open anomalies in HR/Manager dashboard.
 
-- [ ] Run targeted tests: `cd backend; .\mvnw.cmd -Dtest=AttendanceAnomalyServiceTest test`
+- [x] Run targeted tests: `cd backend; .\mvnw.cmd -Dtest=AttendanceAnomalyServiceTest test`
 
-- [ ] Run full checks: `cd backend; .\mvnw.cmd test`; `cd frontend; npm run lint; npm run build`
+- [x] Run full checks: `cd backend; .\mvnw.cmd test`; `cd frontend; npm run lint; npm run build` (`npm run build` passed; `npm run lint` remains blocked by existing frontend lint baseline; backend non-Docker suite is used because full `mvn test` remains blocked without Docker/Testcontainers.)
 
-- [ ] Commit checkpoint: `feat: add dashboard insights and attendance anomalies`
+- [x] Commit checkpoint: `feat: add dashboard insights and attendance anomalies`
 
 **Done Criteria:**
 

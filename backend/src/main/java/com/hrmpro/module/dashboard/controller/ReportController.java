@@ -2,8 +2,12 @@ package com.hrmpro.module.dashboard.controller;
 
 import com.hrmpro.common.dto.ApiResponse;
 import com.hrmpro.module.auth.entity.UserPrincipal;
+import com.hrmpro.module.attendance.dto.AttendanceAnomalyDto;
+import com.hrmpro.module.attendance.service.AttendanceAnomalyService;
+import com.hrmpro.module.dashboard.dto.AiInsightDto;
 import com.hrmpro.module.dashboard.dto.DashboardReportDto;
 import com.hrmpro.module.dashboard.dto.EmployeeDashboardDto;
+import com.hrmpro.module.dashboard.service.DashboardAiInsightService;
 import com.hrmpro.module.dashboard.service.ReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +27,8 @@ import java.util.stream.Collectors;
 public class ReportController {
 
     private final ReportService reportService;
+    private final DashboardAiInsightService dashboardAiInsightService;
+    private final AttendanceAnomalyService attendanceAnomalyService;
 
     @GetMapping("/reports")
     @PreAuthorize("isAuthenticated()")
@@ -46,5 +52,29 @@ public class ReportController {
 
         EmployeeDashboardDto dashboard = reportService.getEmployeeDashboard(principal.getEmployeeId());
         return ResponseEntity.ok(ApiResponse.ok("Lấy dashboard nhân viên thành công", dashboard));
+    }
+
+    @GetMapping("/ai-insights")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'HR_ADMIN', 'HR_STAFF', 'MANAGER', 'RECRUITER')")
+    public ResponseEntity<ApiResponse<AiInsightDto>> getAiInsights(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        List<String> roles = principal.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toList());
+
+        AiInsightDto insight = dashboardAiInsightService.generateInsights(principal.getEmployeeId(), roles);
+        return ResponseEntity.ok(ApiResponse.ok("Lấy AI dashboard insights thành công", insight));
+    }
+
+    @GetMapping("/attendance-anomalies")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'HR_ADMIN', 'HR_STAFF', 'MANAGER')")
+    public ResponseEntity<ApiResponse<List<AttendanceAnomalyDto>>> getAttendanceAnomalies(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        List<String> roles = principal.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toList());
+
+        List<AttendanceAnomalyDto> anomalies = attendanceAnomalyService.getOpenAnomalies(principal.getEmployeeId(), roles);
+        return ResponseEntity.ok(ApiResponse.ok("Lấy cảnh báo chấm công thành công", anomalies));
     }
 }
