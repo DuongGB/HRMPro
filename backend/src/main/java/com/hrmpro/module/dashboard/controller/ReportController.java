@@ -9,6 +9,8 @@ import com.hrmpro.module.dashboard.dto.DashboardReportDto;
 import com.hrmpro.module.dashboard.dto.EmployeeDashboardDto;
 import com.hrmpro.module.dashboard.service.DashboardAiInsightService;
 import com.hrmpro.module.dashboard.service.ReportService;
+import com.hrmpro.module.employee.dto.TurnoverRiskDto;
+import com.hrmpro.module.employee.service.TurnoverRiskService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,6 +31,7 @@ public class ReportController {
     private final ReportService reportService;
     private final DashboardAiInsightService dashboardAiInsightService;
     private final AttendanceAnomalyService attendanceAnomalyService;
+    private final TurnoverRiskService turnoverRiskService;
 
     @GetMapping("/reports")
     @PreAuthorize("isAuthenticated()")
@@ -76,5 +79,24 @@ public class ReportController {
 
         List<AttendanceAnomalyDto> anomalies = attendanceAnomalyService.getOpenAnomalies(principal.getEmployeeId(), roles);
         return ResponseEntity.ok(ApiResponse.ok("Lấy cảnh báo chấm công thành công", anomalies));
+    }
+
+    @GetMapping("/turnover-risk/readiness")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'HR_ADMIN', 'HR_STAFF')")
+    public ResponseEntity<ApiResponse<TurnoverRiskDto.Readiness>> getTurnoverRiskReadiness() {
+        TurnoverRiskDto.Readiness readiness = turnoverRiskService.getReadiness();
+        return ResponseEntity.ok(ApiResponse.ok("Lấy trạng thái sẵn sàng dự báo nghỉ việc thành công", readiness));
+    }
+
+    @GetMapping("/turnover-risk")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'HR_ADMIN', 'HR_STAFF', 'MANAGER')")
+    public ResponseEntity<ApiResponse<List<TurnoverRiskDto.RiskItem>>> getTurnoverRisks(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        List<String> roles = principal.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toList());
+
+        List<TurnoverRiskDto.RiskItem> risks = turnoverRiskService.getAtRiskEmployees(principal.getEmployeeId(), roles);
+        return ResponseEntity.ok(ApiResponse.ok("Lấy danh sách rủi ro nghỉ việc thành công", risks));
     }
 }

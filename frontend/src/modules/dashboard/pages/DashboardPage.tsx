@@ -1,9 +1,18 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { reportApi, type AiInsightResponse, type AttendanceAnomalyResponse, type DashboardReportResponse, type EmployeeDashboardResponse } from "../api/reportApi";
+import {
+  reportApi,
+  type AiInsightResponse,
+  type AttendanceAnomalyResponse,
+  type DashboardReportResponse,
+  type EmployeeDashboardResponse,
+  type TurnoverRiskItemResponse,
+  type TurnoverRiskReadinessResponse,
+} from "../api/reportApi";
 import { usePermission } from "../../../hooks/usePermission";
 import AiInsightsPanel from "../components/AiInsightsPanel";
 import AttendanceWarningsPanel from "../components/AttendanceWarningsPanel";
+import TurnoverRiskPanel from "../components/TurnoverRiskPanel";
 import {
   Users,
   Briefcase,
@@ -127,6 +136,18 @@ const DashboardPage: React.FC = () => {
     enabled: canViewAttendanceWarnings && !isEmployee,
   });
 
+  const canViewTurnoverRisk = isHR || isManager;
+  const { data: turnoverReadiness, isLoading: isTurnoverReadinessLoading } = useQuery<TurnoverRiskReadinessResponse>({
+    queryKey: ["dashboard-turnover-readiness", user?.id, userRoles],
+    queryFn: reportApi.getTurnoverRiskReadiness,
+    enabled: isHR && !isEmployee,
+  });
+  const { data: turnoverRisks, isLoading: isTurnoverRisksLoading } = useQuery<TurnoverRiskItemResponse[]>({
+    queryKey: ["dashboard-turnover-risks", user?.id, userRoles],
+    queryFn: reportApi.getTurnoverRisks,
+    enabled: canViewTurnoverRisk && !isEmployee,
+  });
+
   const formatCurrency = (val?: number | { _value?: number }) => {
     const num = typeof val === 'number' ? val : (typeof val === 'object' && val?._value ? val._value : 0);
     if (!num) return "0 ₫";
@@ -228,6 +249,13 @@ const DashboardPage: React.FC = () => {
         <AiInsightsPanel insight={aiInsight} isLoading={isAiInsightLoading} />
 
         <AttendanceWarningsPanel anomalies={attendanceAnomalies} isLoading={isAttendanceAnomaliesLoading} />
+
+        <TurnoverRiskPanel
+          readiness={turnoverReadiness}
+          risks={turnoverRisks}
+          isLoading={isTurnoverReadinessLoading || isTurnoverRisksLoading}
+          showReadiness={isHR}
+        />
 
         {/* Charts Grid */}
         <div className="grid gap-6 md:grid-cols-2">
@@ -546,6 +574,11 @@ const DashboardPage: React.FC = () => {
         <AiInsightsPanel insight={aiInsight} isLoading={isAiInsightLoading} />
 
         <AttendanceWarningsPanel anomalies={attendanceAnomalies} isLoading={isAttendanceAnomaliesLoading} />
+
+        <TurnoverRiskPanel
+          risks={turnoverRisks}
+          isLoading={isTurnoverRisksLoading}
+        />
 
         {/* Attendance Stats - Manager Priority */}
         <Card>

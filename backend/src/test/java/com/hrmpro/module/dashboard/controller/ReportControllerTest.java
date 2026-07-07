@@ -11,6 +11,8 @@ import com.hrmpro.module.dashboard.dto.DashboardReportDto;
 import com.hrmpro.module.dashboard.dto.EmployeeDashboardDto;
 import com.hrmpro.module.dashboard.service.DashboardAiInsightService;
 import com.hrmpro.module.dashboard.service.ReportService;
+import com.hrmpro.module.employee.dto.TurnoverRiskDto;
+import com.hrmpro.module.employee.service.TurnoverRiskService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +50,9 @@ class ReportControllerTest {
 
     @MockBean
     private AttendanceAnomalyService attendanceAnomalyService;
+
+    @MockBean
+    private TurnoverRiskService turnoverRiskService;
 
 
     @MockBean(name = "hrmSecurity")
@@ -128,5 +133,59 @@ class ReportControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.summary").value("Dashboard insight summary"))
                 .andExpect(jsonPath("$.data.recommendations[0]").value("Review recruiting funnel"));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/dashboard/turnover-risk/readiness — HR thành công → 200")
+    void getTurnoverRiskReadiness_HrSuccess() throws Exception {
+        UserPrincipal principal = UserPrincipal.builder()
+                .id(1L)
+                .username("admin")
+                .employeeId(10L)
+                .isActive(true)
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_HR_ADMIN")))
+                .build();
+        TurnoverRiskDto.Readiness readiness = TurnoverRiskDto.Readiness.builder()
+                .historicalMonths(3)
+                .activeEmployees(20)
+                .terminatedEmployees(1)
+                .predictiveEnabled(false)
+                .missingSignals(List.of("Need at least 6 months of historical data"))
+                .build();
+
+        when(turnoverRiskService.getReadiness()).thenReturn(readiness);
+
+        mockMvc.perform(get("/api/v1/dashboard/turnover-risk/readiness")
+                        .with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.predictiveEnabled").value(false))
+                .andExpect(jsonPath("$.data.missingSignals[0]").value("Need at least 6 months of historical data"));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/dashboard/turnover-risk — Manager thành công → 200")
+    void getTurnoverRisks_ManagerSuccess() throws Exception {
+        UserPrincipal principal = UserPrincipal.builder()
+                .id(1L)
+                .username("manager")
+                .employeeId(99L)
+                .isActive(true)
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_MANAGER")))
+                .build();
+        TurnoverRiskDto.RiskItem risk = TurnoverRiskDto.RiskItem.builder()
+                .employeeId(10L)
+                .employeeName("Employee Name")
+                .riskScore(72)
+                .riskLevel("HIGH")
+                .topFactors(List.of("Attendance ratio below 75% in recent months"))
+                .build();
+
+        when(turnoverRiskService.getAtRiskEmployees(eq(99L), any())).thenReturn(List.of(risk));
+
+        mockMvc.perform(get("/api/v1/dashboard/turnover-risk")
+                        .with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].employeeId").value(10L))
+                .andExpect(jsonPath("$.data[0].riskLevel").value("HIGH"));
     }
 }

@@ -22,6 +22,8 @@
 
 > **Phase 6 status 2026-07-07:** Payroll Anomaly Detection and Interview Scheduling Optimizer are implemented. Payroll publish now runs persisted anomaly checks, blocks critical inconsistencies, and requires HR confirmation for warning-only publishes. HR can review anomaly details in the payroll page. Recruiters can request interview suggestions from the schedule dialog, apply a suggested slot/interviewer explicitly, and still submit manually. Targeted Phase 6 backend tests pass, the non-Docker backend suite passes, and frontend build passes. Frontend lint remains blocked by the existing baseline; full backend `mvn test` remains blocked without Docker/Testcontainers.
 
+> **Phase 7 status 2026-07-07:** Employee Turnover Prediction is implemented as explainable rule-based v1 scoring gated by data readiness. HR admins can view readiness, HR/Managers can view scoped at-risk employee lists, risk snapshots are persisted, and dashboard turnover rate is calculated from employee termination data instead of the previous hardcoded value. Targeted Phase 7 backend tests pass, the non-Docker backend suite passes, and frontend build passes. Frontend lint remains blocked by the existing baseline; full backend `mvn verify` remains blocked without Docker/Testcontainers; Playwright e2e is blocked in auth setup waiting for login navigation.
+
 **Architecture:** Add a shared `module/ai` backend layer for provider abstraction, prompt orchestration, masking, audit, usage policy, and feature flags. Business modules call this layer through module-specific AI services, while frontend modules expose narrow AI actions inside existing HR workflows.
 
 **Tech Stack:** Spring Boot 3.3, Java 17, Spring AI-compatible provider abstraction, PostgreSQL/Flyway, Redis cache, MongoDB chat history, MinIO documents, React 19, TypeScript, TanStack Query, Tailwind/Radix UI, Playwright.
@@ -526,23 +528,23 @@
 - Modify: `frontend/src/modules/dashboard/pages/DashboardPage.tsx`
 - Create: `frontend/src/modules/dashboard/components/TurnoverRiskPanel.tsx`
 
-- [ ] Add data readiness endpoint for HR admins that reports historical months, active employees, terminated employees, and missing required signals.
+- [x] Add data readiness endpoint for HR admins that reports historical months, active employees, terminated employees, and missing required signals.
 
-- [ ] If readiness fails, show rule-based retention indicators only and keep predictive scoring disabled.
+- [x] If readiness fails, show rule-based retention indicators only and keep predictive scoring disabled.
 
-- [ ] Implement rule-based v1 score from attendance ratio trend, late count trend, leave frequency, performance trend, tenure, salary stagnation, department turnover, and employment status.
+- [x] Implement rule-based v1 score from attendance ratio trend, late count trend, leave frequency, performance trend, tenure, salary stagnation, department turnover, and employment status.
 
-- [ ] Persist risk score, risk level, top 3 factors, period, and generatedAt.
+- [x] Persist risk score, risk level, top 3 factors, period, and generatedAt.
 
-- [ ] Replace `turnoverRate = 4.2` in `ReportService` with calculated yearly turnover rate.
+- [x] Replace `turnoverRate = 4.2` in `ReportService` with calculated yearly turnover rate.
 
-- [ ] Show at-risk employee list only to HR admin and direct manager.
+- [x] Show at-risk employee list only to HR admin and direct manager.
 
-- [ ] Run targeted tests: `cd backend; .\mvnw.cmd -Dtest=TurnoverRiskServiceTest,ReportServiceTest test`
+- [x] Run targeted tests: `cd backend; .\mvnw.cmd -Dtest=TurnoverRiskServiceTest,ReportServiceTest test`
 
-- [ ] Run full checks: `cd backend; .\mvnw.cmd verify`; `cd frontend; npm run lint; npm run build; npm run test:e2e`
+- [x] Run full checks: `cd backend; .\mvnw.cmd verify`; `cd frontend; npm run lint; npm run build; npm run test:e2e` (`npm run build` passed; `npm run lint` remains blocked by existing frontend lint baseline; backend non-Docker suite passes and full `mvn verify` remains blocked without Docker/Testcontainers; `npm run test:e2e` is blocked in auth setup waiting for login navigation.)
 
-- [ ] Commit checkpoint: `feat: add turnover risk scoring`
+- [x] Commit checkpoint: `feat: add turnover risk scoring`
 
 **Done Criteria:**
 

@@ -80,13 +80,34 @@ export interface AttendanceAnomalyResponse {
   detectedAt: string;
 }
 
+export interface TurnoverRiskReadinessResponse {
+  historicalMonths: number;
+  activeEmployees: number;
+  terminatedEmployees: number;
+  predictiveEnabled: boolean;
+  missingSignals: string[];
+}
+
+export interface TurnoverRiskItemResponse {
+  employeeId: number;
+  employeeCode: string | null;
+  employeeName: string | null;
+  managerId: number | null;
+  departmentName: string | null;
+  riskScore: number;
+  riskLevel: string;
+  topFactors: string[];
+  period: string;
+  generatedAt: string;
+}
+
 export const reportApi = {
   getDashboardReport: async (): Promise<DashboardReportResponse> => {
-    const response = (await api.get("/dashboard/reports")) as any;
+    const response = (await api.get("/dashboard/reports")) as { data: DashboardReportResponse };
     return response.data;
   },
   getEmployeeDashboard: async (): Promise<EmployeeDashboardResponse> => {
-    const response = (await api.get("/dashboard/employee")) as any;
+    const response = (await api.get("/dashboard/employee")) as { data: EmployeeDashboardResponse };
     return response.data;
   },
   getAiInsights: async (): Promise<AiInsightResponse> => {
@@ -95,6 +116,14 @@ export const reportApi = {
   },
   getAttendanceAnomalies: async (): Promise<AttendanceAnomalyResponse[]> => {
     const response = (await api.get("/dashboard/attendance-anomalies")) as { data: AttendanceAnomalyResponse[] };
+    return response.data;
+  },
+  getTurnoverRiskReadiness: async (): Promise<TurnoverRiskReadinessResponse> => {
+    const response = (await api.get("/dashboard/turnover-risk/readiness")) as { data: TurnoverRiskReadinessResponse };
+    return response.data;
+  },
+  getTurnoverRisks: async (): Promise<TurnoverRiskItemResponse[]> => {
+    const response = (await api.get("/dashboard/turnover-risk")) as { data: TurnoverRiskItemResponse[] };
     return response.data;
   },
 };
