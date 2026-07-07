@@ -23,7 +23,13 @@ public class MockAiProvider implements AiProvider {
                       "body": "Email draft mau tu MockAiProvider, vui long xem lai truoc khi gui."
                     }
                     """,
-            "PERFORMANCE_REVIEW", "Nhan xet hieu suat mau tu MockAiProvider.",
+            "PERFORMANCE_REVIEW", """
+                    {
+                      "reviewerCommentDraft": "Nhan xet hieu suat mau tu MockAiProvider, quan ly can xem lai truoc khi luu.",
+                      "goalsNextDraft": "Muc tieu ky toi mau tu MockAiProvider.",
+                      "riskNotes": "Ghi chu rui ro mau tu MockAiProvider."
+                    }
+                    """,
             "CHATBOT", "Cau tra loi HR mau tu MockAiProvider."
     );
 

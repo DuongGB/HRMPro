@@ -2,12 +2,14 @@ package com.hrmpro.module.performance.controller;
 
 import com.hrmpro.common.dto.ApiResponse;
 import com.hrmpro.module.auth.entity.UserPrincipal;
+import com.hrmpro.module.performance.dto.GeneratedReviewDraftDto;
 import com.hrmpro.module.performance.dto.KpiRecordDto;
 import com.hrmpro.module.performance.dto.PerformanceReviewDto;
 import com.hrmpro.module.performance.dto.ReviewCycleDto;
 import com.hrmpro.module.performance.entity.KpiRecord;
 import com.hrmpro.module.performance.entity.PerformanceReview;
 import com.hrmpro.module.performance.entity.ReviewCycle;
+import com.hrmpro.module.performance.service.PerformanceAiService;
 import com.hrmpro.module.performance.service.PerformanceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +28,7 @@ import java.util.stream.Collectors;
 public class PerformanceController {
 
     private final PerformanceService performanceService;
+    private final PerformanceAiService performanceAiService;
 
     // ─── REVIEW CYCLES API ────────────────────────────────────────────────────────
 
@@ -153,6 +156,24 @@ public class PerformanceController {
         return ResponseEntity.ok(ApiResponse.ok(convertToDto(updated)));
     }
 
+    @PostMapping("/reviews/{id}/generate-draft")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'HR_ADMIN', 'MANAGER')")
+    public ResponseEntity<ApiResponse<GeneratedReviewDraftDto>> generateReviewDraft(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+
+        PerformanceReview review = performanceService.getReview(id);
+        boolean isHR = principal.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN") || a.getAuthority().equals("ROLE_HR_ADMIN"));
+
+        if (!isHR && !review.getReviewer().getId().equals(principal.getEmployeeId())) {
+            return ResponseEntity.status(403).body(ApiResponse.error("Bạn không phải người được phân công đánh giá nhân sự này."));
+        }
+
+        GeneratedReviewDraftDto draft = performanceAiService.generateReviewDraft(id, principal.getEmployeeId(), aiRequesterRole(principal));
+        return ResponseEntity.ok(ApiResponse.ok(draft));
+    }
+
     // ─── CONVERTERS ───────────────────────────────────────────────────────────────
 
     private ReviewCycleDto convertToDto(ReviewCycle entity) {
@@ -210,5 +231,13 @@ public class PerformanceController {
                 .completedAt(entity.getCompletedAt())
                 .kpis(kpiDtos)
                 .build();
+    }
+
+    private String aiRequesterRole(UserPrincipal principal) {
+        return principal.getAuthorities().stream()
+                .map(authority -> authority.getAuthority().replace("ROLE_", ""))
+                .filter(role -> role.equals("SUPER_ADMIN") || role.equals("HR_ADMIN") || role.equals("MANAGER"))
+                .findFirst()
+                .orElse("MANAGER");
     }
 }

@@ -10,6 +10,8 @@
 
 > **Phase 2A status 2026-07-07:** Smart Email Composer backend service is implemented for recruitment interview emails and payslip-ready summaries. Targeted Phase 2A tests pass and the non-Docker backend suite passes.
 
+> **Phase 2B status 2026-07-07:** Performance Review Writer backend endpoint/service and frontend review-before-apply draft UI are implemented. Targeted Phase 2B tests pass, frontend build passes, and the non-Docker backend suite passes. Frontend lint remains blocked by the existing baseline; full backend `mvn test` remains blocked without Docker/Testcontainers.
+
 **Architecture:** Add a shared `module/ai` backend layer for provider abstraction, prompt orchestration, masking, audit, usage policy, and feature flags. Business modules call this layer through module-specific AI services, while frontend modules expose narrow AI actions inside existing HR workflows.
 
 **Tech Stack:** Spring Boot 3.3, Java 17, Spring AI-compatible provider abstraction, PostgreSQL/Flyway, Redis cache, MongoDB chat history, MinIO documents, React 19, TypeScript, TanStack Query, Tailwind/Radix UI, Playwright.
@@ -208,21 +210,21 @@
 - Modify: `frontend/src/modules/performance/pages/PerformancePage.tsx`
 - Create: `frontend/src/modules/performance/components/PerformanceReviewAiButton.tsx`
 
-- [ ] Add endpoint `POST /api/v1/performance/reviews/{id}/generate-draft` for manager/HR roles only.
+- [x] Add endpoint `POST /api/v1/performance/reviews/{id}/generate-draft` for manager/HR roles only.
 
-- [ ] Build prompt context from KPI records, self-evaluation text, attendance summary counts, leave count, and previous review score trend.
+- [x] Build prompt context from KPI records, self-evaluation text, attendance summary counts, leave count, and previous review score trend.
 
-- [ ] Exclude gender, date of birth, phone, email, address, and salary data from review prompts.
+- [x] Exclude gender, date of birth, phone, email, address, and salary data from review prompts.
 
-- [ ] Return `reviewerCommentDraft`, `goalsNextDraft`, and `riskNotes` for manager review.
+- [x] Return `reviewerCommentDraft`, `goalsNextDraft`, and `riskNotes` for manager review.
 
-- [ ] Add UI button in manager evaluation dialog; generated text must be previewed before replacing textarea content.
+- [x] Add UI button in manager evaluation dialog; generated text must be previewed before replacing textarea content.
 
-- [ ] Run targeted backend tests: `cd backend; .\mvnw.cmd -Dtest=PerformanceAiServiceTest test`
+- [x] Run targeted backend tests: `cd backend; .\mvnw.cmd "-Dtest=PerformanceAiServiceTest,PerformanceControllerTest" test`
 
-- [ ] Run frontend checks: `cd frontend; npm run lint; npm run build`
+- [x] Run frontend checks: `cd frontend; npm run lint; npm run build` (`npm run build` passed; `npm run lint` is blocked by existing frontend lint baseline)
 
-- [ ] Commit checkpoint: `feat: add ai performance review drafts`
+- [x] Commit checkpoint: `feat: add ai performance review drafts`
 
 **Done Criteria:**
 

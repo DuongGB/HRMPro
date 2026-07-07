@@ -40,6 +40,12 @@ export interface PerformanceReviewResponse {
   kpis: KpiRecordResponse[];
 }
 
+export interface GeneratedReviewDraftResponse {
+  reviewerCommentDraft: string;
+  goalsNextDraft: string;
+  riskNotes: string;
+}
+
 export const performanceApi = {
   // Review Cycles
   getCycles: async (): Promise<ReviewCycleResponse[]> => {
@@ -96,6 +102,10 @@ export const performanceApi = {
     }
   ): Promise<PerformanceReviewResponse> => {
     const response = (await api.post(`/performance/reviews/${id}/evaluate`, data)) as any;
+    return response.data;
+  },
+  generateReviewDraft: async (id: number): Promise<GeneratedReviewDraftResponse> => {
+    const response = (await api.post(`/performance/reviews/${id}/generate-draft`)) as any;
     return response.data;
   },
 };
