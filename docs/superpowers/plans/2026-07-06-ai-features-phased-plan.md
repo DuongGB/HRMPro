@@ -257,8 +257,6 @@
 
 **Files:**
 
-- [ ]
-
 - Modify: `backend/src/main/java/com/hrmpro/module/chat/controller/ChatController.java`
 - Modify: `backend/src/main/java/com/hrmpro/module/chat/dto/ChatMessageDto.java`
 - Create: `backend/src/main/java/com/hrmpro/module/chat/service/AiAssistantService.java`
@@ -305,8 +303,6 @@
 
 **Files:**
 
-- [ ]
-
 - Modify: `backend/src/main/java/com/hrmpro/module/dashboard/controller/ReportController.java`
 - Modify: `backend/src/main/java/com/hrmpro/module/dashboard/service/ReportService.java`
 - Modify: `backend/src/main/java/com/hrmpro/module/dashboard/dto/DashboardReportDto.java`
@@ -333,8 +329,6 @@
 ### Phase 4B: Attendance Anomaly Detection
 
 **Files:**
-
-- [ ]
 
 - Create: `backend/src/main/java/com/hrmpro/module/attendance/service/AttendanceAnomalyService.java`
 - Create: `backend/src/main/java/com/hrmpro/module/attendance/dto/AttendanceAnomalyDto.java`
@@ -378,8 +372,6 @@
 
 **Files:**
 
-- [ ]
-
 - Modify: `backend/pom.xml` - add Apache PDFBox.
 - Modify: `backend/src/main/java/com/hrmpro/module/recruitment/entity/Application.java`
 - Modify: `backend/src/main/java/com/hrmpro/module/recruitment/dto/ApplicationDto.java`
@@ -408,8 +400,6 @@
 ### Phase 5B: HR Knowledge Base RAG
 
 **Files:**
-
-- [ ]
 
 - Modify: `backend/pom.xml` - add vector store dependency selected during Phase 0 provider setup.
 - Modify: `docker-compose.yml` - document pgvector requirement for PostgreSQL.
@@ -455,8 +445,6 @@
 
 **Files:**
 
-- [ ]
-
 - Modify: `backend/src/main/java/com/hrmpro/module/payroll/controller/PayrollController.java`
 - Modify: `backend/src/main/java/com/hrmpro/module/payroll/service/PayrollService.java`
 - Create: `backend/src/main/java/com/hrmpro/module/payroll/service/PayrollAnomalyService.java`
@@ -483,8 +471,6 @@
 ### Phase 6B: Interview Scheduling Optimizer
 
 **Files:**
-
-- [ ]
 
 - Modify: `backend/src/main/java/com/hrmpro/module/recruitment/controller/RecruitmentController.java`
 - Modify: `backend/src/main/java/com/hrmpro/module/recruitment/service/RecruitmentService.java`
@@ -520,8 +506,6 @@
 **Objective:** Replace hardcoded dashboard turnover rate with explainable risk scoring once enough historical data exists.
 
 **Files:**
-
-- [ ]
 
 - Modify: `backend/src/main/java/com/hrmpro/module/dashboard/service/ReportService.java`
 - Modify: `backend/src/main/java/com/hrmpro/module/dashboard/dto/DashboardReportDto.java`
