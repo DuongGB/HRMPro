@@ -9,6 +9,8 @@ import com.hrmpro.module.attendance.entity.AttendanceLog;
 import com.hrmpro.module.attendance.repository.AttendanceLogRepository;
 import com.hrmpro.module.employee.entity.Employee;
 import com.hrmpro.module.employee.repository.EmployeeRepository;
+import com.hrmpro.module.knowledge.dto.KnowledgeCitationDto;
+import com.hrmpro.module.knowledge.service.KnowledgeRetrievalService;
 import com.hrmpro.module.leave.entity.LeaveBalance;
 import com.hrmpro.module.leave.repository.LeaveBalanceRepository;
 import com.hrmpro.module.payroll.entity.Payslip;
@@ -38,12 +40,20 @@ public class AiAssistantService {
     private final AttendanceLogRepository attendanceLogRepository;
     private final AiPromptService aiPromptService;
     private final AiDataMaskingService maskingService;
+    private final KnowledgeRetrievalService knowledgeRetrievalService;
 
     public String answerSelfServiceQuestion(Long employeeId, String question) {
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new AppException("Không tìm thấy nhân viên ID: " + employeeId, HttpStatus.NOT_FOUND));
 
-        String maskedContext = maskingService.maskSensitiveText(buildSelfServiceContext(employee, question));
+        List<KnowledgeCitationDto> citations = isPolicyQuestion(question)
+                ? knowledgeRetrievalService.retrieveTopCitations(question, 3)
+                : List.of();
+        if (isPolicyQuestion(question) && citations.isEmpty()) {
+            return "Mình chưa có đủ dữ liệu chính sách để trả lời câu hỏi này.";
+        }
+
+        String maskedContext = maskingService.maskSensitiveText(buildSelfServiceContext(employee, question, citations));
         AiGenerationRequest request = AiGenerationRequest.builder()
                 .type("CHATBOT")
                 .featureName("chatbot")
@@ -60,7 +70,7 @@ public class AiAssistantService {
         return result.content().trim();
     }
 
-    private String buildSelfServiceContext(Employee employee, String question) {
+    private String buildSelfServiceContext(Employee employee, String question, List<KnowledgeCitationDto> citations) {
         int year = LocalDate.now().getYear();
         LocalDate monthStart = LocalDate.now().withDayOfMonth(1);
         LocalDate today = LocalDate.now();
@@ -85,6 +95,8 @@ public class AiAssistantService {
                 Leave balance year %d: %s
                 Latest published payslip: %s
                 Current month late count: %d
+                Policy citations:
+                %s
                 """,
                 safe(question),
                 safe(employee.getEmployeeCode()),
@@ -95,14 +107,40 @@ public class AiAssistantService {
                 year,
                 leaveSummary.isBlank() ? "No leave balance found" : leaveSummary,
                 formatPayslip(latestPayslip),
-                lateCount);
+                lateCount,
+                formatCitations(citations));
     }
 
     private String buildPrompt(String maskedContext) {
         return "Ban la tro ly HR noi bo cua HRMPro. Chi tra loi cac cau hoi tu phuc vu dua tren du lieu duoc cung cap: "
                 + "so du phep, phieu luong gan nhat, so lan di tre trong thang, va tom tat ho so nhan vien cua chinh nguoi hoi. "
-                + "Neu cau hoi can chinh sach/RAG hoac hanh dong ghi du lieu, hay noi hien chua ho tro.\n\n"
+                + "Neu tra loi cau hoi chinh sach, bat buoc dua tren Policy citations va neu khong co citation thi noi khong du ngu canh. "
+                + "Khong thuc hien hanh dong ghi du lieu.\n\n"
                 + maskedContext;
+    }
+
+    private String formatCitations(List<KnowledgeCitationDto> citations) {
+        if (citations == null || citations.isEmpty()) {
+            return "No policy citations found";
+        }
+        return citations.stream()
+                .map(citation -> String.format("- title=%s, category=%s, page=%s, section=%s, content=%s",
+                        safe(citation.documentTitle()),
+                        safe(citation.category()),
+                        citation.pageNumber() == null ? "" : citation.pageNumber(),
+                        safe(citation.sectionTitle()),
+                        safe(citation.content())))
+                .collect(Collectors.joining("\n"));
+    }
+
+    private boolean isPolicyQuestion(String question) {
+        String normalized = safe(question).toLowerCase();
+        return normalized.contains("chính sách")
+                || normalized.contains("chinh sach")
+                || normalized.contains("quy định")
+                || normalized.contains("quy dinh")
+                || normalized.contains("policy")
+                || normalized.contains("handbook");
     }
 
     private String formatPayslip(Payslip payslip) {

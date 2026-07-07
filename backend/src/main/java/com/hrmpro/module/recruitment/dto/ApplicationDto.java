@@ -25,6 +25,9 @@ public class ApplicationDto {
     private String source; // LINKEDIN|INDEED|REFERRAL|WEBSITE
     private String stage; // NEW|SCREENING|INTERVIEW|OFFER|HIRED|REJECTED
     private String rejectedReason;
+    private Integer aiMatchScore;
+    private String aiAnalysis;
+    private String aiRecommendation;
     private LocalDateTime appliedAt;
     private LocalDateTime updatedAt;
 }

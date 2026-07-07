@@ -6,6 +6,7 @@ import { employeeApi } from "../../employee/api/employeeApi";
 import { usePermission } from "../../../hooks/usePermission";
 import { useWebSocket } from "../../../hooks/useWebSocket";
 import JobDescriptionAiButton from "../components/JobDescriptionAiButton";
+import ApplicationAiScoreBadge from "../components/ApplicationAiScoreBadge";
 import { toast } from "sonner";
 import {
   Briefcase,
@@ -247,6 +248,20 @@ const RecruitmentPage: React.FC = () => {
     },
   });
 
+  const screenApplicationMutation = useMutation({
+    mutationFn: recruitmentApi.screenApplication,
+    onSuccess: (screenedApp) => {
+      queryClient.invalidateQueries({ queryKey: ["applications"] });
+      if (viewingApp?.id === screenedApp.id) {
+        setViewingApp(screenedApp);
+      }
+      toast.success("Sàng lọc CV bằng AI thành công!");
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "Lỗi sàng lọc CV bằng AI.");
+    },
+  });
+
   const scheduleInterviewMutation = useMutation({
     mutationFn: recruitmentApi.scheduleInterview,
     onSuccess: () => {
@@ -452,6 +467,19 @@ const RecruitmentPage: React.FC = () => {
     setDraggedAppSourceStage("");
   };
 
+  const getAiAnalysisSummary = (analysis: string | null) => {
+    if (!analysis) return null;
+    try {
+      const parsed = JSON.parse(analysis) as { summary?: string; skills?: string[] };
+      return {
+        summary: parsed.summary || "",
+        skills: Array.isArray(parsed.skills) ? parsed.skills : [],
+      };
+    } catch {
+      return { summary: analysis, skills: [] };
+    }
+  };
+
   return (
     <div className="space-y-6 p-6 max-w-7xl mx-auto">
       {/* Header */}
@@ -551,7 +579,10 @@ const RecruitmentPage: React.FC = () => {
                               <div className="font-bold text-sm text-foreground/90 hover:text-foreground cursor-pointer" onClick={() => openAppDetailModal(app.id)}>
                                 {app.candidateName}
                               </div>
-                              <div className="text-muted-foreground font-medium line-clamp-1">{app.jobPostingTitle}</div>
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="text-muted-foreground font-medium line-clamp-1">{app.jobPostingTitle}</div>
+                                <ApplicationAiScoreBadge score={app.aiMatchScore} recommendation={app.aiRecommendation} compact />
+                              </div>
                               <div className="text-muted-foreground/90">Nguồn: <span className="text-foreground">{app.source}</span></div>
 
                               <div className="flex justify-between items-center pt-2 border-t border-border">
@@ -576,6 +607,19 @@ const RecruitmentPage: React.FC = () => {
                                   </Select>
                                 )}
                               </div>
+
+                              {isRecruiter && app.cvUrl && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => screenApplicationMutation.mutate(app.id)}
+                                  disabled={screenApplicationMutation.isPending}
+                                  className="w-full h-7 text-[10px] border-primary/30 text-primary hover:bg-primary/10"
+                                >
+                                  {screenApplicationMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : null}
+                                  Sàng lọc AI
+                                </Button>
+                              )}
 
                               {(stage.key === "SCREENING" || stage.key === "INTERVIEW") && isRecruiter && (
                                 <Button size="sm" onClick={() => openScheduleInterviewModal(app.id)} className="w-full mt-2 h-7 bg-purple-600 hover:bg-purple-700 text-white text-[10px]">
@@ -1217,6 +1261,47 @@ const RecruitmentPage: React.FC = () => {
 
           {viewingApp && (
             <div className="space-y-4 mt-2">
+              {(() => {
+                const aiAnalysis = getAiAnalysisSummary(viewingApp.aiAnalysis);
+                return (
+                  <div className="border border-primary/20 bg-primary/5 rounded-lg p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="text-sm font-semibold text-foreground">AI sàng lọc CV</div>
+                      <ApplicationAiScoreBadge score={viewingApp.aiMatchScore} recommendation={viewingApp.aiRecommendation} />
+                    </div>
+                    {aiAnalysis ? (
+                      <div className="space-y-2 text-xs text-foreground/90">
+                        {aiAnalysis.summary && <p>{aiAnalysis.summary}</p>}
+                        {aiAnalysis.skills.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {aiAnalysis.skills.map(skill => (
+                              <Badge key={skill} variant="secondary" className="text-[10px]">
+                                {skill}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">Chưa có kết quả sàng lọc AI cho hồ sơ này.</p>
+                    )}
+                    {isRecruiter && viewingApp.cvUrl && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => screenApplicationMutation.mutate(viewingApp.id)}
+                        disabled={screenApplicationMutation.isPending}
+                        className="h-8 text-xs border-primary/30 text-primary hover:bg-primary/10"
+                      >
+                        {screenApplicationMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
+                        {viewingApp.aiMatchScore == null ? "Sàng lọc AI" : "Chạy lại sàng lọc"}
+                      </Button>
+                    )}
+                  </div>
+                );
+              })()}
+
               <div className="grid grid-cols-2 gap-4 bg-muted/40 border border-border p-4 rounded-lg text-sm">
                 <div>
                   <span className="text-muted-foreground block text-xs">Họ và tên:</span>

@@ -62,6 +62,20 @@ public class MinioService {
         }
     }
 
+    public InputStream getObjectStream(String bucketName, String objectName) {
+        try {
+            return minioClient.getObject(
+                    GetObjectArgs.builder()
+                            .bucket(bucketName)
+                            .object(objectName)
+                            .build()
+            );
+        } catch (Exception e) {
+            log.error("Lỗi khi đọc file từ MinIO: {}", e.getMessage());
+            throw new RuntimeException("Lỗi đọc tệp tin: " + e.getMessage(), e);
+        }
+    }
+
     /**
      * Xóa tệp khỏi MinIO bucket
      */

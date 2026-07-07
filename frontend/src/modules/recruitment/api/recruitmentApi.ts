@@ -48,6 +48,9 @@ export interface ApplicationResponse {
   source: string; // LINKEDIN|INDEED|REFERRAL|WEBSITE
   stage: string; // NEW|SCREENING|INTERVIEW|OFFER|HIRED|REJECTED
   rejectedReason: string | null;
+  aiMatchScore: number | null;
+  aiAnalysis: string | null;
+  aiRecommendation: string | null;
   appliedAt: string;
   updatedAt: string;
 }
@@ -115,6 +118,10 @@ export const recruitmentApi = {
     const response = (await api.put(`/recruitment/applications/${id}/stage`, null, {
       params: { stage, rejectedReason },
     })) as any;
+    return response.data;
+  },
+  screenApplication: async (id: number): Promise<ApplicationResponse> => {
+    const response = await api.post<unknown, ApiEnvelope<ApplicationResponse>>(`/recruitment/applications/${id}/screen`);
     return response.data;
   },
 

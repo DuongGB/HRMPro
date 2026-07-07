@@ -19,6 +19,7 @@ import com.hrmpro.module.recruitment.enums.InterviewApprovalStatus;
 import com.hrmpro.module.recruitment.enums.InterviewType;
 import com.hrmpro.module.recruitment.service.RecruitmentAiService;
 import com.hrmpro.module.recruitment.service.RecruitmentService;
+import com.hrmpro.module.recruitment.service.ResumeScreeningService;
 import com.hrmpro.module.employee.repository.EmployeeRepository;
 import com.hrmpro.module.organization.repository.DepartmentRepository;
 import com.hrmpro.module.organization.repository.PositionRepository;
@@ -60,6 +61,7 @@ class RecruitmentControllerTest {
 
     @MockBean private RecruitmentService recruitmentService;
     @MockBean private RecruitmentAiService recruitmentAiService;
+    @MockBean private ResumeScreeningService resumeScreeningService;
     @MockBean private DepartmentRepository departmentRepository;
     @MockBean private PositionRepository positionRepository;
     @MockBean private EmployeeRepository employeeRepository;
@@ -183,6 +185,41 @@ class RecruitmentControllerTest {
                         .with(csrf()))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.message").value("AI provider timeout"));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/recruitment/applications/{id}/screen — recruiter sàng lọc CV AI → 200")
+    void screenApplication_Success() throws Exception {
+        UserPrincipal principal = UserPrincipal.builder()
+                .id(1L)
+                .username("recruiter1")
+                .employeeId(7L)
+                .isActive(true)
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_RECRUITER")))
+                .build();
+        JobPosting job = JobPosting.builder().id(1L).title("Java Dev").build();
+        Application app = Application.builder()
+                .id(100L)
+                .jobPosting(job)
+                .candidateName("John Doe")
+                .candidateEmail("john@mail.com")
+                .candidatePhone("0901234567")
+                .cvUrl("resumes/john.pdf")
+                .aiMatchScore(91)
+                .aiRecommendation("STRONG_MATCH")
+                .aiAnalysis("{\"skills\":[\"Java\",\"Spring Boot\"],\"summary\":\"Good match\"}")
+                .build();
+
+        when(resumeScreeningService.screenApplication(eq(100L), eq(7L), eq("RECRUITER")))
+                .thenReturn(app);
+
+        mockMvc.perform(post("/api/v1/recruitment/applications/100/screen")
+                        .with(user(principal))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.aiMatchScore").value(91))
+                .andExpect(jsonPath("$.data.aiRecommendation").value("STRONG_MATCH"))
+                .andExpect(jsonPath("$.data.aiAnalysis").value("{\"skills\":[\"Java\",\"Spring Boot\"],\"summary\":\"Good match\"}"));
     }
 
     @Test

@@ -30,14 +30,21 @@ public class MockAiProvider implements AiProvider {
                       "riskNotes": "Ghi chu rui ro mau tu MockAiProvider."
                     }
                     """,
-            "CHATBOT", "Cau tra loi HR mau tu MockAiProvider."
-            ,
+            "CHATBOT", "Cau tra loi HR mau tu MockAiProvider.",
             "DASHBOARD_INSIGHTS", """
                     {
                       "summary": "Tom tat dashboard tu MockAiProvider.",
                       "recommendations": ["Theo doi bien dong tuyen dung", "Kiem tra du lieu cham cong"],
                       "riskHighlights": ["Chi phi luong can duoc theo doi"],
                       "generatedBy": "mock"
+                    }
+                    """,
+            "RESUME_SCREENING", """
+                    {
+                      "score": 82,
+                      "recommendation": "STRONG_MATCH",
+                      "skills": ["Java", "Spring Boot", "PostgreSQL"],
+                      "summary": "Ung vien co ky nang phu hop voi JD mau."
                     }
                     """
     );

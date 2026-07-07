@@ -11,6 +11,8 @@ import com.hrmpro.module.employee.repository.EmployeeRepository;
 import com.hrmpro.module.leave.entity.LeaveBalance;
 import com.hrmpro.module.leave.entity.LeaveType;
 import com.hrmpro.module.leave.repository.LeaveBalanceRepository;
+import com.hrmpro.module.knowledge.dto.KnowledgeCitationDto;
+import com.hrmpro.module.knowledge.service.KnowledgeRetrievalService;
 import com.hrmpro.module.payroll.entity.PayrollRun;
 import com.hrmpro.module.payroll.entity.Payslip;
 import com.hrmpro.module.payroll.repository.PayslipRepository;
@@ -43,6 +45,7 @@ class AiAssistantServiceTest {
     @Mock private AttendanceLogRepository attendanceLogRepository;
     @Mock private AiPromptService aiPromptService;
     @Mock private AiDataMaskingService maskingService;
+    @Mock private KnowledgeRetrievalService knowledgeRetrievalService;
 
     private AiAssistantService aiAssistantService;
 
@@ -54,7 +57,8 @@ class AiAssistantServiceTest {
                 payslipRepository,
                 attendanceLogRepository,
                 aiPromptService,
-                maskingService
+                maskingService,
+                knowledgeRetrievalService
         );
     }
 
@@ -109,5 +113,71 @@ class AiAssistantServiceTest {
         assertThat(request.requesterEmployeeId()).isEqualTo(10L);
         assertThat(request.requesterRole()).isEqualTo("EMPLOYEE");
         assertThat(request.prompt()).contains("masked self-service context");
+    }
+
+    @Test
+    @DisplayName("answerSelfServiceQuestion — câu hỏi chính sách phải có citation từ knowledge base")
+    void answerSelfServiceQuestion_UsesKnowledgeCitationsForPolicyQuestions() {
+        Employee employee = Employee.builder()
+                .id(10L)
+                .employeeCode("EMP-010")
+                .firstName("An")
+                .lastName("Nguyen")
+                .status("ACTIVE")
+                .build();
+        KnowledgeCitationDto citation = new KnowledgeCitationDto(
+                99L,
+                "HR Handbook 2026",
+                "POLICY",
+                4,
+                "Nghi phep nam",
+                "Nhan vien toan thoi gian co 12 ngay nghi phep nam.",
+                3
+        );
+
+        when(employeeRepository.findById(10L)).thenReturn(Optional.of(employee));
+        when(leaveBalanceRepository.findByEmployeeIdAndYear(10L, LocalDate.now().getYear())).thenReturn(List.of());
+        when(payslipRepository.findPublishedPayslipsByEmployeeId(10L)).thenReturn(List.of());
+        when(attendanceLogRepository.findByEmployeeIdAndWorkDateBetween(any(), any(), any())).thenReturn(List.of());
+        when(knowledgeRetrievalService.retrieveTopCitations("Chính sách nghỉ phép năm thế nào?", 3))
+                .thenReturn(List.of(citation));
+        when(maskingService.maskSensitiveText(anyString())).thenAnswer(invocation -> invocation.getArgument(0, String.class));
+        when(aiPromptService.generate(any(AiGenerationRequest.class))).thenReturn(AiGenerationResult.builder()
+                .content("Theo HR Handbook 2026 trang 4, nhân viên có 12 ngày nghỉ phép năm.")
+                .finishReason("STOP")
+                .provider("mock")
+                .model("mock-model")
+                .build());
+
+        String answer = aiAssistantService.answerSelfServiceQuestion(10L, "Chính sách nghỉ phép năm thế nào?");
+
+        assertThat(answer).contains("HR Handbook 2026");
+        ArgumentCaptor<AiGenerationRequest> captor = ArgumentCaptor.forClass(AiGenerationRequest.class);
+        verify(aiPromptService).generate(captor.capture());
+        assertThat(captor.getValue().prompt())
+                .contains("Policy citations")
+                .contains("HR Handbook 2026")
+                .contains("page=4")
+                .contains("Nhan vien toan thoi gian");
+    }
+
+    @Test
+    @DisplayName("answerSelfServiceQuestion — câu hỏi chính sách không có citation thì từ chối trả lời")
+    void answerSelfServiceQuestion_NoPolicyCitation_ReturnsInsufficientContext() {
+        Employee employee = Employee.builder()
+                .id(10L)
+                .employeeCode("EMP-010")
+                .firstName("An")
+                .lastName("Nguyen")
+                .status("ACTIVE")
+                .build();
+
+        when(employeeRepository.findById(10L)).thenReturn(Optional.of(employee));
+        when(knowledgeRetrievalService.retrieveTopCitations("Chính sách remote work thế nào?", 3))
+                .thenReturn(List.of());
+
+        String answer = aiAssistantService.answerSelfServiceQuestion(10L, "Chính sách remote work thế nào?");
+
+        assertThat(answer).contains("chưa có đủ dữ liệu chính sách");
     }
 }

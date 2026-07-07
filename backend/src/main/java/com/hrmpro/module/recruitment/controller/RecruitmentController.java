@@ -20,6 +20,7 @@ import com.hrmpro.module.recruitment.entity.Interview;
 import com.hrmpro.module.recruitment.entity.JobPosting;
 import com.hrmpro.module.recruitment.service.RecruitmentAiService;
 import com.hrmpro.module.recruitment.service.RecruitmentService;
+import com.hrmpro.module.recruitment.service.ResumeScreeningService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +39,7 @@ public class RecruitmentController {
 
     private final RecruitmentService recruitmentService;
     private final RecruitmentAiService recruitmentAiService;
+    private final ResumeScreeningService resumeScreeningService;
     private final DepartmentRepository departmentRepository;
     private final PositionRepository positionRepository;
     private final EmployeeRepository employeeRepository;
@@ -128,6 +130,19 @@ public class RecruitmentController {
             @RequestParam(required = false) String rejectedReason) {
         Application updated = recruitmentService.updateApplicationStage(id, stage, rejectedReason);
         return ResponseEntity.ok(ApiResponse.ok(convertToDto(updated)));
+    }
+
+    @PostMapping("/applications/{id}/screen")
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<ApiResponse<ApplicationDto>> screenApplication(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        Application screened = resumeScreeningService.screenApplication(
+                id,
+                principal != null ? principal.getEmployeeId() : null,
+                resolveRequesterRole(principal)
+        );
+        return ResponseEntity.ok(ApiResponse.ok(convertToDto(screened)));
     }
 
     // ─── INTERVIEWS ───────────────────────────────────────────────────────────────
@@ -257,6 +272,9 @@ public class RecruitmentController {
                 .source(entity.getSource())
                 .stage(entity.getStage())
                 .rejectedReason(entity.getRejectedReason())
+                .aiMatchScore(entity.getAiMatchScore())
+                .aiAnalysis(entity.getAiAnalysis())
+                .aiRecommendation(entity.getAiRecommendation())
                 .appliedAt(entity.getAppliedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .build();
@@ -278,6 +296,9 @@ public class RecruitmentController {
                 .source(dto.getSource())
                 .stage(dto.getStage())
                 .rejectedReason(dto.getRejectedReason())
+                .aiMatchScore(dto.getAiMatchScore())
+                .aiAnalysis(dto.getAiAnalysis())
+                .aiRecommendation(dto.getAiRecommendation())
                 .appliedAt(dto.getAppliedAt())
                 .updatedAt(dto.getUpdatedAt())
                 .build();
