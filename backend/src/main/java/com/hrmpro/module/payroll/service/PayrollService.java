@@ -8,6 +8,7 @@ import com.hrmpro.module.employee.entity.Employee;
 import com.hrmpro.module.employee.repository.ContractRepository;
 import com.hrmpro.module.employee.repository.EmployeeRepository;
 import com.hrmpro.module.payroll.entity.EmployeeAllowance;
+import com.hrmpro.module.payroll.entity.PayrollAnomaly;
 import com.hrmpro.module.payroll.entity.PayrollRun;
 import com.hrmpro.module.payroll.entity.Payslip;
 import com.hrmpro.module.payroll.entity.SalaryConfig;
@@ -60,6 +61,7 @@ public class PayrollService {
     private final ContractRepository contractRepository;
     private final AttendanceSummaryRepository attendanceSummaryRepository;
     private final MinioService minioService;
+    private final PayrollAnomalyService payrollAnomalyService;
 
     @Value("${app.minio.bucket.payslips:hrmpro-payslips}")
     private String payslipBucket;
@@ -386,9 +388,25 @@ public class PayrollService {
 
     @Transactional
     public PayrollRun updatePayrollRunStatus(Long id, String status) {
+        return updatePayrollRunStatus(id, status, false);
+    }
+
+    @Transactional
+    public PayrollRun updatePayrollRunStatus(Long id, String status, boolean confirmWarnings) {
         PayrollRun run = getPayrollRun(id);
 
         if ("PUBLISHED".equals(status)) {
+            List<PayrollAnomaly> anomalies = payrollAnomalyService.reviewRun(run);
+            boolean hasCritical = anomalies.stream().anyMatch(a -> "CRITICAL".equals(a.getSeverity()));
+            boolean hasWarning = anomalies.stream().anyMatch(a -> "WARNING".equals(a.getSeverity()));
+
+            if (hasCritical) {
+                throw new RuntimeException("Cannot publish payroll run because critical payroll anomalies exist.");
+            }
+            if (hasWarning && !confirmWarnings) {
+                throw new RuntimeException("Payroll run has warning anomalies and requires HR confirmation.");
+            }
+
             run.setPublishedAt(LocalDateTime.now());
             // Sinh PDF phiếu lương cho tất cả nhân viên và tải lên MinIO
             generateAndUploadAllPayslips(run);

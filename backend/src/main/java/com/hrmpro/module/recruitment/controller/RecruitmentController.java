@@ -14,10 +14,12 @@ import com.hrmpro.module.recruitment.dto.ApplicationDto;
 import com.hrmpro.module.recruitment.dto.GenerateJdRequest;
 import com.hrmpro.module.recruitment.dto.GeneratedJdDto;
 import com.hrmpro.module.recruitment.dto.InterviewDto;
+import com.hrmpro.module.recruitment.dto.InterviewSuggestionDto;
 import com.hrmpro.module.recruitment.dto.JobPostingDto;
 import com.hrmpro.module.recruitment.entity.Application;
 import com.hrmpro.module.recruitment.entity.Interview;
 import com.hrmpro.module.recruitment.entity.JobPosting;
+import com.hrmpro.module.recruitment.service.InterviewOptimizerService;
 import com.hrmpro.module.recruitment.service.RecruitmentAiService;
 import com.hrmpro.module.recruitment.service.RecruitmentService;
 import com.hrmpro.module.recruitment.service.ResumeScreeningService;
@@ -40,6 +42,7 @@ public class RecruitmentController {
     private final RecruitmentService recruitmentService;
     private final RecruitmentAiService recruitmentAiService;
     private final ResumeScreeningService resumeScreeningService;
+    private final InterviewOptimizerService interviewOptimizerService;
     private final DepartmentRepository departmentRepository;
     private final PositionRepository positionRepository;
     private final EmployeeRepository employeeRepository;
@@ -143,6 +146,12 @@ public class RecruitmentController {
                 resolveRequesterRole(principal)
         );
         return ResponseEntity.ok(ApiResponse.ok(convertToDto(screened)));
+    }
+
+    @GetMapping("/applications/{id}/interview-suggestions")
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<ApiResponse<List<InterviewSuggestionDto>>> getInterviewSuggestions(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok(interviewOptimizerService.suggestInterviewSlots(id)));
     }
 
     // ─── INTERVIEWS ───────────────────────────────────────────────────────────────

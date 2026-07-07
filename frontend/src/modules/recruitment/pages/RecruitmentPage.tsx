@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { recruitmentApi, type JobPostingResponse, type ApplicationResponse, type InterviewResponse } from "../api/recruitmentApi";
+import { recruitmentApi, type JobPostingResponse, type ApplicationResponse, type InterviewResponse, type InterviewSuggestionResponse } from "../api/recruitmentApi";
 import { organizationApi } from "../../organization/api/organizationApi";
 import { employeeApi } from "../../employee/api/employeeApi";
 import { usePermission } from "../../../hooks/usePermission";
 import { useWebSocket } from "../../../hooks/useWebSocket";
 import JobDescriptionAiButton from "../components/JobDescriptionAiButton";
 import ApplicationAiScoreBadge from "../components/ApplicationAiScoreBadge";
+import { InterviewSuggestionPanel } from "../components/InterviewSuggestionPanel";
 import { toast } from "sonner";
 import {
   Briefcase,
@@ -197,6 +198,12 @@ const RecruitmentPage: React.FC = () => {
     enabled: isScheduleInterviewOpen,
   });
   const employeeList = employeesPage?.content || [];
+
+  const { data: interviewSuggestions = [], isLoading: isInterviewSuggestionsLoading } = useQuery({
+    queryKey: ["interview-suggestions", interviewAppId],
+    queryFn: () => recruitmentApi.getInterviewSuggestions(interviewAppId!),
+    enabled: isScheduleInterviewOpen && interviewAppId !== null,
+  });
 
   const filteredInterviewers = employeeList.filter(emp => {
     const matchesSearch = emp.fullName.toLowerCase().includes(interviewerSearch.toLowerCase()) ||
@@ -427,6 +434,13 @@ const RecruitmentPage: React.FC = () => {
     } else {
       setSelectedInterviewerIds([...selectedInterviewerIds, empId]);
     }
+  };
+
+  const applyInterviewSuggestion = (suggestion: InterviewSuggestionResponse) => {
+    setInterviewDate(suggestion.scheduledAt.slice(0, 16));
+    setInterviewDuration(suggestion.durationMinutes);
+    setSelectedInterviewerIds([String(suggestion.interviewerId)]);
+    toast.success("Đã áp dụng gợi ý vào form lịch phỏng vấn.");
   };
 
   const handleDragStart = (e: React.DragEvent, appId: number, currentStage: string) => {
@@ -1003,6 +1017,11 @@ const RecruitmentPage: React.FC = () => {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleScheduleInterviewSubmit} className="space-y-4">
+            <InterviewSuggestionPanel
+              suggestions={interviewSuggestions}
+              isLoading={isInterviewSuggestionsLoading}
+              onApply={applyInterviewSuggestion}
+            />
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="int-round">Vòng phỏng vấn</Label>

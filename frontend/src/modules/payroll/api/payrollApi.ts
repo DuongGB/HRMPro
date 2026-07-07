@@ -61,6 +61,19 @@ export interface PayslipResponse {
   pdfUrl: string | null;
 }
 
+export interface PayrollAnomalyResponse {
+  id: number;
+  payrollRunId: number;
+  employeeId: number | null;
+  employeeCode: string | null;
+  employeeName: string | null;
+  ruleCode: string;
+  severity: "CRITICAL" | "WARNING" | string;
+  message: string;
+  status: string;
+  detectedAt: string;
+}
+
 export const payrollApi = {
   // Cấu hình lương gốc
   getConfigs: async (): Promise<SalaryConfigResponse[]> => {
@@ -113,12 +126,16 @@ export const payrollApi = {
   recalculateRun: async (id: number): Promise<void> => {
     await api.post(`/payroll/runs/${id}/calculate`);
   },
-  updateRunStatus: async (id: number, status: string): Promise<PayrollRunResponse> => {
-    const response = (await api.put(`/payroll/runs/${id}/status`, null, { params: { status } })) as any;
+  updateRunStatus: async (id: number, status: string, confirmWarnings = false): Promise<PayrollRunResponse> => {
+    const response = (await api.put(`/payroll/runs/${id}/status`, null, { params: { status, confirmWarnings } })) as any;
     return response.data;
   },
   getPayslips: async (id: number): Promise<PayslipResponse[]> => {
     const response = (await api.get(`/payroll/runs/${id}/payslips`)) as any;
+    return response.data;
+  },
+  getRunAnomalies: async (id: number): Promise<PayrollAnomalyResponse[]> => {
+    const response = (await api.get(`/payroll/runs/${id}/anomalies`)) as any;
     return response.data;
   },
   updatePayslipDeductions: async (id: number, amount: number): Promise<PayslipResponse> => {

@@ -20,6 +20,8 @@
 
 > **Phase 5 status 2026-07-07:** Resume Screening and Knowledge Base RAG MVP are implemented. Resume screening is visible in recruitment Kanban/detail. Knowledge documents can be uploaded by HR roles, stored in MinIO, chunked into citation-ready records, and retrieved by title/page/section metadata. The chatbot now answers policy questions only when knowledge citations are found; otherwise it returns an insufficient-policy-context message. The RAG implementation stores embedding-ready text metadata and documents pgvector as the next infrastructure step, while the MVP retriever uses deterministic keyword scoring for testable local behavior. Targeted Phase 5 backend tests pass, the non-Docker backend suite passes, and frontend build passes. Frontend lint remains blocked by the existing baseline; full backend `mvn test` remains blocked without Docker/Testcontainers.
 
+> **Phase 6 status 2026-07-07:** Payroll Anomaly Detection and Interview Scheduling Optimizer are implemented. Payroll publish now runs persisted anomaly checks, blocks critical inconsistencies, and requires HR confirmation for warning-only publishes. HR can review anomaly details in the payroll page. Recruiters can request interview suggestions from the schedule dialog, apply a suggested slot/interviewer explicitly, and still submit manually. Targeted Phase 6 backend tests pass, the non-Docker backend suite passes, and frontend build passes. Frontend lint remains blocked by the existing baseline; full backend `mvn test` remains blocked without Docker/Testcontainers.
+
 **Architecture:** Add a shared `module/ai` backend layer for provider abstraction, prompt orchestration, masking, audit, usage policy, and feature flags. Business modules call this layer through module-specific AI services, while frontend modules expose narrow AI actions inside existing HR workflows.
 
 **Tech Stack:** Spring Boot 3.3, Java 17, Spring AI-compatible provider abstraction, PostgreSQL/Flyway, Redis cache, MongoDB chat history, MinIO documents, React 19, TypeScript, TanStack Query, Tailwind/Radix UI, Playwright.
@@ -458,17 +460,17 @@
 - Modify: `frontend/src/modules/payroll/pages/PayrollPage.tsx`
 - Create: `frontend/src/modules/payroll/components/PayrollAnomalyReviewPanel.tsx`
 
-- [ ] Run anomaly checks before payroll run status changes to `PUBLISHED`.
+- [x] Run anomaly checks before payroll run status changes to `PUBLISHED`.
 
-- [ ] Block publish when critical anomalies exist: attendance mismatch, duplicate payslip, missing insurance deduction, or missing payslip for active/probation employee.
+- [x] Block publish when critical anomalies exist: attendance mismatch, duplicate payslip, missing insurance deduction, or missing payslip for active/probation employee.
 
-- [ ] Warn without blocking for salary spike/drop above 15 percent and overtime outlier above 3 standard deviations.
+- [x] Warn without blocking for salary spike/drop above 15 percent and overtime outlier above 3 standard deviations.
 
-- [ ] Add HR confirmation flow for warnings.
+- [x] Add HR confirmation flow for warnings.
 
-- [ ] Add tests for each critical and warning rule.
+- [x] Add tests for each critical and warning rule.
 
-- [ ] Run targeted tests: `cd backend; .\mvnw.cmd -Dtest=PayrollAnomalyServiceTest,PayrollServiceTest test`
+- [x] Run targeted tests: `cd backend; .\mvnw.cmd -Dtest=PayrollAnomalyServiceTest,PayrollServiceTest test`
 
 ### Phase 6B: Interview Scheduling Optimizer
 
@@ -484,19 +486,19 @@
 - Modify: `frontend/src/modules/recruitment/pages/RecruitmentPage.tsx`
 - Create: `frontend/src/modules/recruitment/components/InterviewSuggestionPanel.tsx`
 
-- [ ] Add endpoint `GET /api/v1/recruitment/applications/{id}/interview-suggestions`.
+- [x] Add endpoint `GET /api/v1/recruitment/applications/{id}/interview-suggestions`.
 
-- [ ] Suggest time slots by excluding existing interview conflicts and unavailable interviewers.
+- [x] Suggest time slots by excluding existing interview conflicts and unavailable interviewers.
 
-- [ ] Rank interviewer candidates by department match, current interview load, and recent pass/no-show history.
+- [x] Rank interviewer candidates by department match, current interview load, and recent pass/no-show history.
 
-- [ ] Display suggestions in the schedule interview dialog; recruiter must apply one explicitly.
+- [x] Display suggestions in the schedule interview dialog; recruiter must apply one explicitly.
 
-- [ ] Run targeted tests: `cd backend; .\mvnw.cmd -Dtest=InterviewOptimizerServiceTest,RecruitmentControllerTest test`
+- [x] Run targeted tests: `cd backend; .\mvnw.cmd -Dtest=InterviewOptimizerServiceTest,RecruitmentControllerTest test`
 
-- [ ] Run full checks: `cd backend; .\mvnw.cmd test`; `cd frontend; npm run lint; npm run build`
+- [x] Run full checks: `cd backend; .\mvnw.cmd test`; `cd frontend; npm run lint; npm run build` (`npm run build` passed; `npm run lint` remains blocked by existing frontend lint baseline; backend non-Docker suite is used because full `mvn test` remains blocked without Docker/Testcontainers.)
 
-- [ ] Commit checkpoint: `feat: add payroll anomaly and interview optimizer`
+- [x] Commit checkpoint: `feat: add payroll anomaly and interview optimizer`
 
 **Done Criteria:**
 

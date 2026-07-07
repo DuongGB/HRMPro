@@ -5,9 +5,11 @@ import com.hrmpro.module.auth.entity.UserPrincipal;
 import com.hrmpro.module.employee.entity.Employee;
 import com.hrmpro.module.payroll.dto.*;
 import com.hrmpro.module.payroll.entity.EmployeeAllowance;
+import com.hrmpro.module.payroll.entity.PayrollAnomaly;
 import com.hrmpro.module.payroll.entity.PayrollRun;
 import com.hrmpro.module.payroll.entity.Payslip;
 import com.hrmpro.module.payroll.entity.SalaryConfig;
+import com.hrmpro.module.payroll.service.PayrollAnomalyService;
 import com.hrmpro.module.payroll.service.PayrollService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,7 @@ import java.util.stream.Collectors;
 public class PayrollController {
 
     private final PayrollService payrollService;
+    private final PayrollAnomalyService payrollAnomalyService;
 
     // ─── SALARY CONFIGS API ───────────────────────────────────────────────────────
 
@@ -137,8 +140,11 @@ public class PayrollController {
 
     @PutMapping("/runs/{id}/status")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'HR_ADMIN')")
-    public ResponseEntity<ApiResponse<PayrollRunDto>> updateRunStatus(@PathVariable Long id, @RequestParam String status) {
-        PayrollRun updated = payrollService.updatePayrollRunStatus(id, status);
+    public ResponseEntity<ApiResponse<PayrollRunDto>> updateRunStatus(
+            @PathVariable Long id,
+            @RequestParam String status,
+            @RequestParam(defaultValue = "false") boolean confirmWarnings) {
+        PayrollRun updated = payrollService.updatePayrollRunStatus(id, status, confirmWarnings);
         return ResponseEntity.ok(ApiResponse.ok(convertToDto(updated)));
     }
 
@@ -146,6 +152,15 @@ public class PayrollController {
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'HR_ADMIN', 'HR_STAFF')")
     public ResponseEntity<ApiResponse<List<PayslipResponseDto>>> getPayslips(@PathVariable Long id) {
         List<PayslipResponseDto> list = payrollService.getPayslipsByRun(id).stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(ApiResponse.ok(list));
+    }
+
+    @GetMapping("/runs/{id}/anomalies")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'HR_ADMIN', 'HR_STAFF')")
+    public ResponseEntity<ApiResponse<List<PayrollAnomalyDto>>> getRunAnomalies(@PathVariable Long id) {
+        List<PayrollAnomalyDto> list = payrollAnomalyService.listByRun(id).stream()
                 .map(this::convertToDto)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(ApiResponse.ok(list));
@@ -302,6 +317,21 @@ public class PayrollController {
                 .actualWorkDays(entity.getActualWorkDays())
                 .standardWorkDays(entity.getStandardWorkDays())
                 .pdfUrl(entity.getPdfUrl())
+                .build();
+    }
+
+    private PayrollAnomalyDto convertToDto(PayrollAnomaly entity) {
+        return PayrollAnomalyDto.builder()
+                .id(entity.getId())
+                .payrollRunId(entity.getPayrollRun().getId())
+                .employeeId(entity.getEmployee() != null ? entity.getEmployee().getId() : null)
+                .employeeCode(entity.getEmployee() != null ? entity.getEmployee().getEmployeeCode() : null)
+                .employeeName(entity.getEmployee() != null ? entity.getEmployee().getFullName() : null)
+                .ruleCode(entity.getRuleCode())
+                .severity(entity.getSeverity())
+                .message(entity.getMessage())
+                .status(entity.getStatus())
+                .detectedAt(entity.getDetectedAt())
                 .build();
     }
 }

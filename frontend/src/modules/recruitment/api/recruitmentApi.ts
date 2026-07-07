@@ -74,6 +74,15 @@ export interface InterviewResponse {
   approvalFeedback: string | null;
 }
 
+export interface InterviewSuggestionResponse {
+  scheduledAt: string;
+  durationMinutes: number;
+  interviewerId: number;
+  interviewerName: string;
+  score: number;
+  reason: string;
+}
+
 export const recruitmentApi = {
   // Job Postings
   getJobs: async (): Promise<JobPostingResponse[]> => {
@@ -122,6 +131,12 @@ export const recruitmentApi = {
   },
   screenApplication: async (id: number): Promise<ApplicationResponse> => {
     const response = await api.post<unknown, ApiEnvelope<ApplicationResponse>>(`/recruitment/applications/${id}/screen`);
+    return response.data;
+  },
+  getInterviewSuggestions: async (applicationId: number): Promise<InterviewSuggestionResponse[]> => {
+    const response = await api.get<unknown, ApiEnvelope<InterviewSuggestionResponse[]>>(
+      `/recruitment/applications/${applicationId}/interview-suggestions`
+    );
     return response.data;
   },
 

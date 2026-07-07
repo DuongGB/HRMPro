@@ -10,6 +10,7 @@ import com.hrmpro.module.recruitment.dto.ApplicationDto;
 import com.hrmpro.module.recruitment.dto.GenerateJdRequest;
 import com.hrmpro.module.recruitment.dto.GeneratedJdDto;
 import com.hrmpro.module.recruitment.dto.InterviewDto;
+import com.hrmpro.module.recruitment.dto.InterviewSuggestionDto;
 import com.hrmpro.module.recruitment.dto.JobPostingDto;
 import com.hrmpro.module.recruitment.entity.Application;
 import com.hrmpro.module.recruitment.entity.Interview;
@@ -19,6 +20,7 @@ import com.hrmpro.module.recruitment.enums.InterviewApprovalStatus;
 import com.hrmpro.module.recruitment.enums.InterviewType;
 import com.hrmpro.module.recruitment.service.RecruitmentAiService;
 import com.hrmpro.module.recruitment.service.RecruitmentService;
+import com.hrmpro.module.recruitment.service.InterviewOptimizerService;
 import com.hrmpro.module.recruitment.service.ResumeScreeningService;
 import com.hrmpro.module.employee.repository.EmployeeRepository;
 import com.hrmpro.module.organization.repository.DepartmentRepository;
@@ -61,6 +63,7 @@ class RecruitmentControllerTest {
 
     @MockBean private RecruitmentService recruitmentService;
     @MockBean private RecruitmentAiService recruitmentAiService;
+    @MockBean private InterviewOptimizerService interviewOptimizerService;
     @MockBean private ResumeScreeningService resumeScreeningService;
     @MockBean private DepartmentRepository departmentRepository;
     @MockBean private PositionRepository positionRepository;
@@ -258,6 +261,34 @@ class RecruitmentControllerTest {
                         .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.candidateName").value("John Doe"));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/recruitment/applications/{id}/interview-suggestions — recruiter lấy gợi ý lịch → 200")
+    void getInterviewSuggestions_Success() throws Exception {
+        UserPrincipal principal = UserPrincipal.builder()
+                .id(1L)
+                .username("recruiter1")
+                .employeeId(7L)
+                .isActive(true)
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_RECRUITER")))
+                .build();
+        InterviewSuggestionDto suggestion = InterviewSuggestionDto.builder()
+                .scheduledAt(LocalDateTime.of(2026, 7, 8, 9, 0))
+                .durationMinutes(60)
+                .interviewerId(2L)
+                .interviewerName("Nguyen Lan")
+                .score(85)
+                .reason("department match, low current load")
+                .build();
+
+        when(interviewOptimizerService.suggestInterviewSlots(100L)).thenReturn(List.of(suggestion));
+
+        mockMvc.perform(get("/api/v1/recruitment/applications/100/interview-suggestions")
+                        .with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].interviewerId").value(2L))
+                .andExpect(jsonPath("$.data[0].reason").value("department match, low current load"));
     }
 
     @Test
