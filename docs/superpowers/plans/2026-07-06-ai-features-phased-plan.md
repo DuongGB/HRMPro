@@ -30,6 +30,8 @@
 
 > **Cross-phase test coverage audit 2026-07-07:** AI foundation and feature tests cover provider success, provider failure/fallback, disabled feature flags, unsupported roles/forbidden controllers, validation failures, quota checks, and masking. Targeted AI tests pass and the non-Docker backend suite passes.
 
+> **Completion checkbox audit 2026-07-07:** All Phase 0-7 implementation tasks are checked. Four cross-phase gates remain intentionally unchecked: generated output is not universally review-before-apply because AI-composed recruitment emails are sent through existing email workflows and resume/chat AI output is persisted or returned directly; frontend lint still fails on the existing 169-error baseline even though `npm run build` passes; full backend Docker/Testcontainers checks and release e2e remain environment/auth blocked.
+
 **Architecture:** Add a shared `module/ai` backend layer for provider abstraction, prompt orchestration, masking, audit, usage policy, and feature flags. Business modules call this layer through module-specific AI services, while frontend modules expose narrow AI actions inside existing HR workflows.
 
 **Tech Stack:** Spring Boot 3.3, Java 17, Spring AI-compatible provider abstraction, PostgreSQL/Flyway, Redis cache, MongoDB chat history, MinIO documents, React 19, TypeScript, TanStack Query, Tailwind/Radix UI, Playwright.
