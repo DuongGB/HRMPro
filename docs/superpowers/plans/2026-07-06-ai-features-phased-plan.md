@@ -6,6 +6,8 @@
 
 > **Status audit 2026-07-06:** The working tree did not contain the previously ticked AI implementation. Phase 0 foundation has now been implemented with targeted AI tests and full backend verification passing. Phase 1+ items are reset to unchecked until their corresponding code exists.
 
+> **Phase 1 status 2026-07-07:** AI JD Generator backend and frontend review-before-apply flow are implemented. Targeted backend tests pass, frontend build passes, and the non-Docker backend suite passes. Full backend `mvn test` is currently blocked by missing Docker/Testcontainers environment; frontend lint is still blocked by the existing baseline.
+
 **Architecture:** Add a shared `module/ai` backend layer for provider abstraction, prompt orchestration, masking, audit, usage policy, and feature flags. Business modules call this layer through module-specific AI services, while frontend modules expose narrow AI actions inside existing HR workflows.
 
 **Tech Stack:** Spring Boot 3.3, Java 17, Spring AI-compatible provider abstraction, PostgreSQL/Flyway, Redis cache, MongoDB chat history, MinIO documents, React 19, TypeScript, TanStack Query, Tailwind/Radix UI, Playwright.
@@ -134,27 +136,27 @@
 - Modify: `frontend/src/modules/recruitment/pages/RecruitmentPage.tsx`
 - Create: `frontend/src/modules/recruitment/components/JobDescriptionAiButton.tsx`
 
-- [ ] Add endpoint `POST /api/v1/recruitment/jobs/generate-jd` with `@PreAuthorize("hasRole('RECRUITER')")`.
+- [x] Add endpoint `POST /api/v1/recruitment/jobs/generate-jd` with `@PreAuthorize("hasRole('RECRUITER')")`.
 
-- [ ] Accept `title`, `departmentName`, `positionName`, `salaryRange`, and `headcount`; reject empty title and department before provider call.
+- [x] Accept `title`, `departmentName`, `positionName`, `salaryRange`, and `headcount`; reject empty title and department before provider call.
 
-- [ ] Generate structured output with `description`, `requirements`, and `suggestedTags`.
+- [x] Generate structured output with `description`, `requirements`, and `suggestedTags`.
 
-- [ ] Use previous `JobPosting` descriptions as short examples only after masking company-sensitive text.
+- [x] Use previous `JobPosting` descriptions as short examples only after masking company-sensitive text.
 
-- [ ] Add frontend mutation `recruitmentApi.generateJobDescription`.
+- [x] Add frontend mutation `recruitmentApi.generateJobDescription`.
 
-- [ ] Add an inline AI button in the create job dialog that fills `jobDesc` and `jobReq` only after recruiter confirms the generated preview.
+- [x] Add an inline AI button in the create job dialog that fills `jobDesc` and `jobReq` only after recruiter confirms the generated preview.
 
-- [ ] Preserve manual edits after generation; do not auto-submit the job.
+- [x] Preserve manual edits after generation; do not auto-submit the job.
 
-- [ ] Add tests for role rejection, validation failure, provider failure, and successful generated JD.
+- [x] Add tests for role rejection, validation failure, provider failure, and successful generated JD.
 
-- [ ] Run targeted backend tests: `cd backend; .\mvnw.cmd -Dtest=RecruitmentAiServiceTest,RecruitmentControllerTest test`
+- [x] Run targeted backend tests: `cd backend; .\mvnw.cmd "-Dtest=RecruitmentAiServiceTest,RecruitmentControllerTest" test`
 
-- [ ] Run frontend checks: `cd frontend; npm run lint; npm run build` (`npm run build` passed; `npm run lint` is blocked by existing frontend lint baseline)
+- [x] Run frontend checks: `cd frontend; npm run lint; npm run build` (`npm run build` passed; `npm run lint` is blocked by existing frontend lint baseline)
 
-- [ ] Commit checkpoint: `feat: add ai job description generator`
+- [x] Commit checkpoint: `feat: add ai job description generator`
 
 **Done Criteria:**
 

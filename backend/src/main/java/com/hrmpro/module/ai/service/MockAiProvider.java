@@ -10,7 +10,13 @@ public class MockAiProvider implements AiProvider {
 
     private final AiProperties properties;
     private final Map<String, String> responses = Map.of(
-            "JD_GENERATOR", "Mo ta cong viec mau tu MockAiProvider.",
+            "JD_GENERATOR", """
+                    {
+                      "description": "Mo ta cong viec mau tu MockAiProvider cho HRMPro.",
+                      "requirements": "Yeu cau mau tu MockAiProvider, co the chinh sua truoc khi dang tin.",
+                      "suggestedTags": ["HRMPro", "Tuyen dung", "AI"]
+                    }
+                    """,
             "SMART_EMAIL", "Email draft mau tu MockAiProvider.",
             "PERFORMANCE_REVIEW", "Nhan xet hieu suat mau tu MockAiProvider.",
             "CHATBOT", "Cau tra loi HR mau tu MockAiProvider."

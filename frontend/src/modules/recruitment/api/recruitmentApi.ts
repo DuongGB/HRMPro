@@ -1,5 +1,9 @@
 import api from "../../../config/api";
 
+type ApiEnvelope<T> = {
+  data: T;
+};
+
 export interface JobPostingResponse {
   id: number;
   title: string;
@@ -16,6 +20,20 @@ export interface JobPostingResponse {
   status: string; // OPEN|CLOSED|PAUSED|FILLED
   createdById: number | null;
   createdByName: string | null;
+}
+
+export interface GenerateJdRequest {
+  title: string;
+  departmentName: string;
+  positionName?: string | null;
+  salaryRange?: string | null;
+  headcount?: number | null;
+}
+
+export interface GeneratedJdResponse {
+  description: string;
+  requirements: string;
+  suggestedTags: string[];
 }
 
 export interface ApplicationResponse {
@@ -69,6 +87,10 @@ export const recruitmentApi = {
   },
   updateJob: async (id: number, data: Partial<JobPostingResponse>): Promise<JobPostingResponse> => {
     const response = (await api.put(`/recruitment/jobs/${id}`, data)) as any;
+    return response.data;
+  },
+  generateJobDescription: async (data: GenerateJdRequest): Promise<GeneratedJdResponse> => {
+    const response = await api.post<unknown, ApiEnvelope<GeneratedJdResponse>>("/recruitment/jobs/generate-jd", data);
     return response.data;
   },
 

@@ -5,6 +5,7 @@ import { organizationApi } from "../../organization/api/organizationApi";
 import { employeeApi } from "../../employee/api/employeeApi";
 import { usePermission } from "../../../hooks/usePermission";
 import { useWebSocket } from "../../../hooks/useWebSocket";
+import JobDescriptionAiButton from "../components/JobDescriptionAiButton";
 import { toast } from "sonner";
 import {
   Briefcase,
@@ -202,6 +203,8 @@ const RecruitmentPage: React.FC = () => {
                           (emp.positionName || "").toLowerCase().includes(interviewerSearch.toLowerCase());
     return matchesSearch;
   });
+  const selectedJobDepartment = departments.find(d => String(d.id) === jobDeptId);
+  const selectedJobPosition = positions.find(p => String(p.id) === jobPosId);
 
   // Mutations
   const createJobMutation = useMutation({
@@ -866,6 +869,18 @@ const RecruitmentPage: React.FC = () => {
                 className="[color-scheme:dark] dark:[color-scheme:dark]"
               />
             </div>
+            <JobDescriptionAiButton
+              title={jobTitle}
+              departmentName={selectedJobDepartment?.name || ""}
+              positionName={selectedJobPosition?.name || ""}
+              salaryRange={jobSalary}
+              headcount={jobHeadcount}
+              disabled={createJobMutation.isPending}
+              onApply={(generated) => {
+                setJobDesc(generated.description);
+                setJobReq(generated.requirements);
+              }}
+            />
             <div className="space-y-2">
               <Label htmlFor="job-desc">Mô tả công việc</Label>
               <Textarea

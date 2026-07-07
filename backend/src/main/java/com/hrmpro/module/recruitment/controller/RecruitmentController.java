@@ -11,11 +11,14 @@ import com.hrmpro.module.organization.entity.Position;
 import com.hrmpro.module.organization.repository.DepartmentRepository;
 import com.hrmpro.module.organization.repository.PositionRepository;
 import com.hrmpro.module.recruitment.dto.ApplicationDto;
+import com.hrmpro.module.recruitment.dto.GenerateJdRequest;
+import com.hrmpro.module.recruitment.dto.GeneratedJdDto;
 import com.hrmpro.module.recruitment.dto.InterviewDto;
 import com.hrmpro.module.recruitment.dto.JobPostingDto;
 import com.hrmpro.module.recruitment.entity.Application;
 import com.hrmpro.module.recruitment.entity.Interview;
 import com.hrmpro.module.recruitment.entity.JobPosting;
+import com.hrmpro.module.recruitment.service.RecruitmentAiService;
 import com.hrmpro.module.recruitment.service.RecruitmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +37,7 @@ import java.util.stream.Collectors;
 public class RecruitmentController {
 
     private final RecruitmentService recruitmentService;
+    private final RecruitmentAiService recruitmentAiService;
     private final DepartmentRepository departmentRepository;
     private final PositionRepository positionRepository;
     private final EmployeeRepository employeeRepository;
@@ -62,6 +66,19 @@ public class RecruitmentController {
         JobPosting job = convertToEntity(dto);
         JobPosting created = recruitmentService.createJob(job, principal.getEmployeeId());
         return ResponseEntity.ok(ApiResponse.ok(convertToDto(created)));
+    }
+
+    @PostMapping("/jobs/generate-jd")
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<ApiResponse<GeneratedJdDto>> generateJobDescription(
+            @Valid @RequestBody GenerateJdRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        GeneratedJdDto generated = recruitmentAiService.generateJobDescription(
+                request,
+                principal != null ? principal.getEmployeeId() : null,
+                resolveRequesterRole(principal)
+        );
+        return ResponseEntity.ok(ApiResponse.ok(generated));
     }
 
     @PutMapping("/jobs/{id}")
@@ -169,6 +186,19 @@ public class RecruitmentController {
     }
 
     // ─── CONVERTERS ───────────────────────────────────────────────────────────────
+
+    private String resolveRequesterRole(UserPrincipal principal) {
+        if (principal == null || principal.getAuthorities() == null) {
+            return null;
+        }
+        return principal.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .filter(authority -> authority != null && authority.startsWith("ROLE_"))
+                .map(authority -> authority.substring("ROLE_".length()))
+                .filter(role -> "RECRUITER".equals(role))
+                .findFirst()
+                .orElse(null);
+    }
 
     private JobPostingDto convertToDto(JobPosting entity) {
         return JobPostingDto.builder()

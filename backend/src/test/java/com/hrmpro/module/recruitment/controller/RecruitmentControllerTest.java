@@ -4,8 +4,11 @@ import com.hrmpro.config.TestSecurityConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hrmpro.config.SecurityConfig;
 import com.hrmpro.config.HrmSecurityEvaluator;
+import com.hrmpro.common.exception.AppException;
 import com.hrmpro.module.auth.entity.UserPrincipal;
 import com.hrmpro.module.recruitment.dto.ApplicationDto;
+import com.hrmpro.module.recruitment.dto.GenerateJdRequest;
+import com.hrmpro.module.recruitment.dto.GeneratedJdDto;
 import com.hrmpro.module.recruitment.dto.InterviewDto;
 import com.hrmpro.module.recruitment.dto.JobPostingDto;
 import com.hrmpro.module.recruitment.entity.Application;
@@ -14,6 +17,7 @@ import com.hrmpro.module.recruitment.entity.JobPosting;
 import com.hrmpro.module.employee.entity.Employee;
 import com.hrmpro.module.recruitment.enums.InterviewApprovalStatus;
 import com.hrmpro.module.recruitment.enums.InterviewType;
+import com.hrmpro.module.recruitment.service.RecruitmentAiService;
 import com.hrmpro.module.recruitment.service.RecruitmentService;
 import com.hrmpro.module.employee.repository.EmployeeRepository;
 import com.hrmpro.module.organization.repository.DepartmentRepository;
@@ -24,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
@@ -34,6 +39,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -53,6 +59,7 @@ class RecruitmentControllerTest {
     private ObjectMapper objectMapper;
 
     @MockBean private RecruitmentService recruitmentService;
+    @MockBean private RecruitmentAiService recruitmentAiService;
     @MockBean private DepartmentRepository departmentRepository;
     @MockBean private PositionRepository positionRepository;
     @MockBean private EmployeeRepository employeeRepository;
@@ -60,6 +67,123 @@ class RecruitmentControllerTest {
 
     @MockBean(name = "hrmSecurity") private HrmSecurityEvaluator hrmSecurity;
 
+    @Test
+    @DisplayName("POST /api/v1/recruitment/jobs/generate-jd — recruiter tạo JD AI → 200")
+    void generateJobDescription_Success() throws Exception {
+        UserPrincipal principal = UserPrincipal.builder()
+                .id(1L)
+                .username("recruiter1")
+                .employeeId(7L)
+                .isActive(true)
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_RECRUITER")))
+                .build();
+        GenerateJdRequest request = new GenerateJdRequest(
+                "Senior Java Developer",
+                "Engineering",
+                "Backend Engineer",
+                "30.000.000 - 45.000.000 VND",
+                2
+        );
+        GeneratedJdDto generated = new GeneratedJdDto(
+                "Xay dung dich vu backend cho HRMPro.",
+                "Thanh thao Java va Spring Boot.",
+                List.of("Java", "Spring Boot")
+        );
+
+        when(recruitmentAiService.generateJobDescription(any(GenerateJdRequest.class), eq(7L), eq("RECRUITER")))
+                .thenReturn(generated);
+
+        mockMvc.perform(post("/api/v1/recruitment/jobs/generate-jd")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request))
+                        .with(user(principal))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.description").value("Xay dung dich vu backend cho HRMPro."))
+                .andExpect(jsonPath("$.data.requirements").value("Thanh thao Java va Spring Boot."))
+                .andExpect(jsonPath("$.data.suggestedTags[0]").value("Java"));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/recruitment/jobs/generate-jd — non-recruiter bị chặn → 403")
+    void generateJobDescription_NonRecruiter_Forbidden() throws Exception {
+        UserPrincipal principal = UserPrincipal.builder()
+                .id(1L)
+                .username("hr1")
+                .employeeId(9L)
+                .isActive(true)
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_HR_STAFF")))
+                .build();
+        GenerateJdRequest request = new GenerateJdRequest(
+                "Senior Java Developer",
+                "Engineering",
+                "Backend Engineer",
+                null,
+                2
+        );
+
+        mockMvc.perform(post("/api/v1/recruitment/jobs/generate-jd")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request))
+                        .with(user(principal))
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(recruitmentAiService);
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/recruitment/jobs/generate-jd — request thiếu title/department → 400")
+    void generateJobDescription_InvalidRequest_ReturnsBadRequest() throws Exception {
+        UserPrincipal principal = UserPrincipal.builder()
+                .id(1L)
+                .username("recruiter1")
+                .employeeId(7L)
+                .isActive(true)
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_RECRUITER")))
+                .build();
+        GenerateJdRequest request = new GenerateJdRequest(" ", " ", null, null, 1);
+
+        mockMvc.perform(post("/api/v1/recruitment/jobs/generate-jd")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request))
+                        .with(user(principal))
+                        .with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+
+        verifyNoInteractions(recruitmentAiService);
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/recruitment/jobs/generate-jd — provider lỗi → trả lỗi có kiểm soát")
+    void generateJobDescription_ProviderFailure_ReturnsControlledError() throws Exception {
+        UserPrincipal principal = UserPrincipal.builder()
+                .id(1L)
+                .username("recruiter1")
+                .employeeId(7L)
+                .isActive(true)
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_RECRUITER")))
+                .build();
+        GenerateJdRequest request = new GenerateJdRequest(
+                "Senior Java Developer",
+                "Engineering",
+                "Backend Engineer",
+                null,
+                2
+        );
+
+        when(recruitmentAiService.generateJobDescription(any(GenerateJdRequest.class), eq(7L), eq("RECRUITER")))
+                .thenThrow(new AppException("AI provider timeout", HttpStatus.SERVICE_UNAVAILABLE));
+
+        mockMvc.perform(post("/api/v1/recruitment/jobs/generate-jd")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request))
+                        .with(user(principal))
+                        .with(csrf()))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("AI provider timeout"));
+    }
 
     @Test
     @DisplayName("GET /api/v1/recruitment/jobs — lấy danh sách tin tuyển dụng công khai → 200")
