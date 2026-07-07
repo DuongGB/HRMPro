@@ -29,6 +29,8 @@ interface ChatContact {
   lastMessageTime?: string;
 }
 
+const AI_BOT_ID = 0;
+
 const ChatWidget: React.FC = () => {
   const { isConnected, stompClient } = useWebSocket();
   const currentUser = useAppSelector((state: any) => state.auth.user);
@@ -40,6 +42,7 @@ const ChatWidget: React.FC = () => {
   const [contacts, setContacts] = useState<ChatContact[]>([]);
   const [search, setSearch] = useState('');
   const [totalUnread, setTotalUnread] = useState(0);
+  const [isWaitingForAi, setIsWaitingForAi] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeContactRef = useRef<{ id: number, name: string, avatar?: string } | null>(null);
@@ -134,6 +137,9 @@ const ChatWidget: React.FC = () => {
             const isRelevant = newMsg.senderId === currentContact.id || newMsg.receiverId === currentContact.id;
             if (!isRelevant) return prev;
             if (prev.find(m => m.id === newMsg.id)) return prev;
+            if (newMsg.senderId === AI_BOT_ID) {
+              setIsWaitingForAi(false);
+            }
             return [...prev, newMsg];
           });
 
@@ -168,6 +174,8 @@ const ChatWidget: React.FC = () => {
             );
             // Re-sort: contact có tin nhắn mới nhất lên đầu
             return updated.sort((a, b) => {
+              if (a.id === AI_BOT_ID) return -1;
+              if (b.id === AI_BOT_ID) return 1;
               if (!a.lastMessageTime && !b.lastMessageTime) return 0;
               if (!a.lastMessageTime) return 1;
               if (!b.lastMessageTime) return -1;
@@ -196,6 +204,21 @@ const ChatWidget: React.FC = () => {
       body: JSON.stringify(payload)
     });
     
+    if (activeContact.id === AI_BOT_ID) {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `local-${Date.now()}`,
+          senderId: currentUser.employeeId,
+          senderName: currentUser.fullName || currentUser.username || 'Me',
+          receiverId: AI_BOT_ID,
+          content: inputValue,
+          isRead: true,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+      setIsWaitingForAi(true);
+    }
     setInputValue('');
   };
 
@@ -403,6 +426,13 @@ const ChatWidget: React.FC = () => {
                         </div>
                       );
                     })}
+                    {activeContact.id === AI_BOT_ID && isWaitingForAi && (
+                      <div className="flex justify-start">
+                        <div className="max-w-[80%] rounded-2xl rounded-tl-sm bg-muted px-4 py-2 text-sm text-muted-foreground">
+                          Đang soạn câu trả lời...
+                        </div>
+                      </div>
+                    )}
                     <div ref={messagesEndRef} />
                   </div>
                 </ScrollArea>

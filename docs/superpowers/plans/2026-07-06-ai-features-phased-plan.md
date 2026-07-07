@@ -12,6 +12,8 @@
 
 > **Phase 2B status 2026-07-07:** Performance Review Writer backend endpoint/service and frontend review-before-apply draft UI are implemented. Targeted Phase 2B tests pass, frontend build passes, and the non-Docker backend suite passes. Frontend lint remains blocked by the existing baseline; full backend `mvn test` remains blocked without Docker/Testcontainers.
 
+> **Phase 3 status 2026-07-07:** AI HR Chatbot MVP is implemented through the existing chat widget and STOMP route. The bot is pinned in contacts, answers self-service HR questions from approved relational data, stores user/bot messages in MongoDB, and shows frontend pending/error states. Targeted Phase 3 tests pass, frontend build passes, and the non-Docker backend suite passes. Frontend lint remains blocked by the existing baseline; full backend `mvn test` remains blocked without Docker/Testcontainers.
+
 **Architecture:** Add a shared `module/ai` backend layer for provider abstraction, prompt orchestration, masking, audit, usage policy, and feature flags. Business modules call this layer through module-specific AI services, while frontend modules expose narrow AI actions inside existing HR workflows.
 
 **Tech Stack:** Spring Boot 3.3, Java 17, Spring AI-compatible provider abstraction, PostgreSQL/Flyway, Redis cache, MongoDB chat history, MinIO documents, React 19, TypeScript, TanStack Query, Tailwind/Radix UI, Playwright.
@@ -251,25 +253,25 @@
 - Modify: `frontend/src/components/common/ChatWidget.tsx`
 - Modify: `frontend/src/hooks/WebSocketProvider.tsx`
 
-- [ ] Add a stable AI bot contact returned by `/api/v1/chat/contacts`.
+- [x] Add a stable AI bot contact returned by `/api/v1/chat/contacts`.
 
-- [ ] Route STOMP messages with `receiverId == AI_BOT_ID` to `AiAssistantService`.
+- [x] Route STOMP messages with `receiverId == AI_BOT_ID` to `AiAssistantService`.
 
-- [ ] Support MVP tools: leave balance lookup, latest payslip summary, monthly late count, and current employee profile summary.
+- [x] Support MVP tools: leave balance lookup, latest payslip summary, monthly late count, and current employee profile summary.
 
-- [ ] Enforce self-only access for employee questions and manager/team access only through existing service authorization rules.
+- [x] Enforce self-only access for employee questions and manager/team access only through existing service authorization rules.
 
-- [ ] Store AI responses in MongoDB chat history with sender id set to AI bot id and `isRead=true`.
+- [x] Store AI responses in MongoDB chat history with sender id set to AI bot id and `isRead=true`.
 
-- [ ] Add frontend bot contact pinning at top of chat contact list.
+- [x] Add frontend bot contact pinning at top of chat contact list.
 
-- [ ] Add loading state while the AI response is pending and a controlled error message when provider fails.
+- [x] Add loading state while the AI response is pending and a controlled error message when provider fails.
 
-- [ ] Run targeted backend tests: `cd backend; .\mvnw.cmd -Dtest=AiAssistantServiceTest,ChatControllerTest test`
+- [x] Run targeted backend tests: `cd backend; .\mvnw.cmd "-Dtest=AiAssistantServiceTest,ChatControllerTest" test`
 
-- [ ] Run frontend checks: `cd frontend; npm run lint; npm run build`
+- [x] Run frontend checks: `cd frontend; npm run lint; npm run build` (`npm run build` passed; `npm run lint` is blocked by existing frontend lint baseline)
 
-- [ ] Commit checkpoint: `feat: add ai hr chatbot mvp`
+- [x] Commit checkpoint: `feat: add ai hr chatbot mvp`
 
 **Done Criteria:**
 
