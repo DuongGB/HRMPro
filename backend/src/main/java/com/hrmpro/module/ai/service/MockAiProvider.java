@@ -17,7 +17,12 @@ public class MockAiProvider implements AiProvider {
                       "suggestedTags": ["HRMPro", "Tuyen dung", "AI"]
                     }
                     """,
-            "SMART_EMAIL", "Email draft mau tu MockAiProvider.",
+            "SMART_EMAIL", """
+                    {
+                      "subject": "[HRMPro] Email draft mau tu MockAiProvider",
+                      "body": "Email draft mau tu MockAiProvider, vui long xem lai truoc khi gui."
+                    }
+                    """,
             "PERFORMANCE_REVIEW", "Nhan xet hieu suat mau tu MockAiProvider.",
             "CHATBOT", "Cau tra loi HR mau tu MockAiProvider."
     );

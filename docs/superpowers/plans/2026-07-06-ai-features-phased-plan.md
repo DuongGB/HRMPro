@@ -8,6 +8,8 @@
 
 > **Phase 1 status 2026-07-07:** AI JD Generator backend and frontend review-before-apply flow are implemented. Targeted backend tests pass, frontend build passes, and the non-Docker backend suite passes. Full backend `mvn test` is currently blocked by missing Docker/Testcontainers environment; frontend lint is still blocked by the existing baseline.
 
+> **Phase 2A status 2026-07-07:** Smart Email Composer backend service is implemented for recruitment interview emails and payslip-ready summaries. Targeted Phase 2A tests pass and the non-Docker backend suite passes.
+
 **Architecture:** Add a shared `module/ai` backend layer for provider abstraction, prompt orchestration, masking, audit, usage policy, and feature flags. Business modules call this layer through module-specific AI services, while frontend modules expose narrow AI actions inside existing HR workflows.
 
 **Tech Stack:** Spring Boot 3.3, Java 17, Spring AI-compatible provider abstraction, PostgreSQL/Flyway, Redis cache, MongoDB chat history, MinIO documents, React 19, TypeScript, TanStack Query, Tailwind/Radix UI, Playwright.
@@ -180,17 +182,17 @@
 - Test: `backend/src/test/java/com/hrmpro/module/notification/service/AiEmailComposerServiceTest.java`
 - Test: `backend/src/test/java/com/hrmpro/module/recruitment/service/RecruitmentServiceTest.java`
 
-- [ ] Add `AiEmailComposerService` for interview invitation, interview approval summary, and payslip-ready email summary.
+- [x] Add `AiEmailComposerService` for interview invitation, interview approval summary, and payslip-ready email summary.
 
-- [ ] Keep `EmailService` as the final sender; AI composes subject/body only.
+- [x] Keep `EmailService` as the final sender; AI composes subject/body only.
 
-- [ ] Fall back to existing deterministic templates when feature flag is off or provider fails.
+- [x] Fall back to existing deterministic templates when feature flag is off or provider fails.
 
-- [ ] Mask candidate phone/email and employee payroll detail before prompt assembly.
+- [x] Mask candidate phone/email and employee payroll detail before prompt assembly.
 
-- [ ] Run targeted tests: `cd backend; .\mvnw.cmd -Dtest=AiEmailComposerServiceTest,RecruitmentServiceTest test`
+- [x] Run targeted tests: `cd backend; .\mvnw.cmd "-Dtest=AiEmailComposerServiceTest,RecruitmentServiceTest" test`
 
-- [ ] Commit checkpoint: `feat: add ai email composer`
+- [x] Commit checkpoint: `feat: add ai email composer`
 
 ### Phase 2B: Performance Review Writer
 
