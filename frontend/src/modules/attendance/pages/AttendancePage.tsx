@@ -483,11 +483,11 @@ const AttendancePage: React.FC = () => {
     mutationFn: attendanceApi.importAttendance,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendar-attendance"] });
-      toast.success("Import Excel chấm công thành công!");
+      toast.success("Nhập Excel chấm công thành công!");
       setExcelFile(null);
     },
     onError: (error: any) => {
-      toast.error(error.message || "Import thất bại!");
+      toast.error(error.message || "Nhập dữ liệu thất bại!");
     }
   });
 
@@ -607,7 +607,7 @@ const AttendancePage: React.FC = () => {
               )}
             </TabsTrigger>
           )}
-          {isSuperOrHRAdmin && <TabsTrigger value="import-excel">Import dữ liệu</TabsTrigger>}
+          {isSuperOrHRAdmin && <TabsTrigger value="import-excel">Nhập dữ liệu</TabsTrigger>}
         </TabsList>
 
         {/* ═══════════════════════════════════════════════════════════════════════ */}
@@ -1104,7 +1104,7 @@ const AttendancePage: React.FC = () => {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <FileSpreadsheet className="text-emerald-600" />
-                  Import tệp dữ liệu máy công
+                  Nhập tệp dữ liệu máy công
                 </CardTitle>
                 <CardDescription>
                   Upload file Excel kết xuất từ máy chấm công để đồng bộ nhanh công tháng của toàn bộ nhân viên.
@@ -1143,7 +1143,7 @@ const AttendancePage: React.FC = () => {
                     </Button>
                     <Button type="submit" disabled={!excelFile || importMutation.isPending}>
                       {importMutation.isPending && <Loader2 size={16} className="animate-spin mr-2" />}
-                      Bắt đầu Import
+                      Bắt đầu nhập
                     </Button>
                   </div>
                 </form>

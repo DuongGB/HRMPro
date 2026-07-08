@@ -850,10 +850,10 @@ const DashboardPage: React.FC = () => {
     <div className="flex justify-center items-center min-h-[60vh]">
       <Card>
         <CardHeader>
-          <CardTitle>Không tìm thấy Dashboard</CardTitle>
+          <CardTitle>Không tìm thấy bảng điều khiển</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">Vai trò của bạn chưa được cấu hình trên Dashboard. Vui lòng liên hệ quản trị viên.</p>
+          <p className="text-muted-foreground">Vai trò của bạn chưa được cấu hình trên bảng điều khiển. Vui lòng liên hệ quản trị viên.</p>
         </CardContent>
       </Card>
     </div>

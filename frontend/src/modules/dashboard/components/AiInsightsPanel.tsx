@@ -16,9 +16,9 @@ const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({ insight, isLoading })
         <div className="flex items-center justify-between gap-3">
           <div>
             <CardTitle className="text-base font-bold flex items-center gap-1.5">
-              <Sparkles className="h-5 w-5 text-sky-500" /> AI Insights
+              <Sparkles className="h-5 w-5 text-sky-500" /> Gợi ý AI
             </CardTitle>
-            <CardDescription>Goi y van hanh duoc tao tu du lieu dashboard hien co.</CardDescription>
+            <CardDescription>Gợi ý vận hành được tạo từ dữ liệu dashboard hiện có.</CardDescription>
           </div>
           {insight?.generatedBy && (
             <Badge variant="secondary" className="shrink-0">
@@ -31,13 +31,13 @@ const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({ insight, isLoading })
         {isLoading ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground py-6">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Dang tong hop insight...
+            Đang tổng hợp gợi ý...
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-[1.2fr_1fr]">
             <div className="space-y-3">
               <p className="text-sm leading-6 text-foreground">
-                {insight?.summary || "Chua co insight dashboard."}
+                {insight?.summary || "Chưa có gợi ý dashboard."}
               </p>
               <div className="space-y-2">
                 {(insight?.recommendations || []).map((item, index) => (
@@ -51,10 +51,10 @@ const AiInsightsPanel: React.FC<AiInsightsPanelProps> = ({ insight, isLoading })
             <div className="rounded-md border border-border bg-muted/30 p-3">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase text-muted-foreground">
                 <AlertTriangle className="h-4 w-4 text-amber-500" />
-                Diem can theo doi
+                Điểm cần theo dõi
               </div>
               <div className="mt-3 space-y-2">
-                {(insight?.riskHighlights?.length ? insight.riskHighlights : ["Chua co canh bao noi bat."]).map((item, index) => (
+                {(insight?.riskHighlights?.length ? insight.riskHighlights : ["Chưa có cảnh báo nổi bật."]).map((item, index) => (
                   <div key={index} className="text-sm text-foreground">
                     {item}
                   </div>

@@ -71,7 +71,7 @@ const INTERVIEW_RESULT_COLORS: Record<string, string> = {
 
 const INTERVIEW_RESULT_LABELS: Record<string, string> = {
   PASSED: "Đạt (Passed)",
-  FAILED: "Không đạt (Failed)",
+  FAILED: "Không đạt",
   NO_SHOW: "Không đến (No Show)",
   RESCHEDULED: "Hẹn lịch lại",
 };
@@ -1239,7 +1239,7 @@ const RecruitmentPage: React.FC = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="PASSED">Đạt yêu cầu (Passed)</SelectItem>
-                  <SelectItem value="FAILED">Không đạt yêu cầu (Failed)</SelectItem>
+                  <SelectItem value="FAILED">Không đạt yêu cầu</SelectItem>
                   <SelectItem value="NO_SHOW">Ứng viên không đến (No Show)</SelectItem>
                   <SelectItem value="RESCHEDULED">Hẹn phỏng vấn lại</SelectItem>
                 </SelectContent>

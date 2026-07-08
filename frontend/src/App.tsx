@@ -135,7 +135,7 @@ const AppRoutes: React.FC = () => {
           }
         />
 
-        {/* Phân hệ Lương & Payslip */}
+        {/* Phân hệ Lương & Phiếu lương */}
         <Route
           path="payroll"
           element={

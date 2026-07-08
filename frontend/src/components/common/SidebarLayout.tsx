@@ -111,7 +111,7 @@ const SidebarLayout: React.FC = () => {
     {
       key: "/",
       icon: <LayoutDashboard size={20} />,
-      label: "Dashboard",
+      label: "Bảng điều khiển",
     },
   ];
 
@@ -157,12 +157,12 @@ const SidebarLayout: React.FC = () => {
     });
   }
 
-  // 5. Phân hệ Lương & Payslip (Chỉ Super Admin, HR Admin, Employee)
+  // 5. Phân hệ Lương & Phiếu lương (Chỉ Super Admin, HR Admin, Employee)
   if (roles.some(r => ["SUPER_ADMIN", "HR_ADMIN", "EMPLOYEE"].includes(r))) {
     menuItems.push({
       key: "/payroll",
       icon: <CircleDollarSign size={20} />,
-      label: "Lương & Payslip",
+      label: "Lương & Phiếu lương",
     });
   }
 

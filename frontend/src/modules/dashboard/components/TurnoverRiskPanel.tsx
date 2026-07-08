@@ -51,7 +51,7 @@ const TurnoverRiskPanel: React.FC<TurnoverRiskPanelProps> = ({
             )}
           </div>
           <Badge className={readiness?.predictiveEnabled ? levelClass.LOW : levelClass.MEDIUM}>
-            {readiness?.predictiveEnabled ? "Predictive enabled" : "Rule-based"}
+            {readiness?.predictiveEnabled ? "Đã bật dự báo" : "Theo quy tắc"}
           </Badge>
         </div>
       </CardHeader>

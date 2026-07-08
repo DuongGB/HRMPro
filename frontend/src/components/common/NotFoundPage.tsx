@@ -29,7 +29,7 @@ const NotFoundPage: React.FC = () => {
           Quay lại trang trước
         </Button>
         <Button onClick={() => navigate("/")} variant="default">
-          Về trang chủ Dashboard
+          Về trang chủ bảng điều khiển
         </Button>
       </div>
     </div>
