@@ -17,6 +17,7 @@ import DashboardPage from "./modules/dashboard/pages/DashboardPage";
 import ChangePasswordPage from "./modules/auth/pages/ChangePasswordPage";
 import UserManagementPage from "./modules/users/pages/UserManagementPage";
 import SystemAutomationPage from "./modules/users/pages/SystemAutomationPage";
+import AiOperationsPage from "./modules/users/pages/AiOperationsPage";
 import UnauthorizedPage from "./components/common/UnauthorizedPage";
 import NotFoundPage from "./components/common/NotFoundPage";
 import OrgChartPage from "./modules/organization/pages/OrgChartPage";
@@ -97,6 +98,16 @@ const AppRoutes: React.FC = () => {
           element={
             <RoleProtectedRoute allowedRoles={["SUPER_ADMIN", "HR_ADMIN"]}>
               <SystemAutomationPage />
+            </RoleProtectedRoute>
+          }
+        />
+
+        {/* Router Quản trị vận hành AI (Super Admin, HR Admin) */}
+        <Route
+          path="ai-operations"
+          element={
+            <RoleProtectedRoute allowedRoles={["SUPER_ADMIN", "HR_ADMIN"]}>
+              <AiOperationsPage />
             </RoleProtectedRoute>
           }
         />

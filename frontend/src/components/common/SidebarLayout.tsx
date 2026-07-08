@@ -20,6 +20,7 @@ import {
   LogOut,
   Settings,
   RefreshCw,
+  Bot,
   HelpCircle,
 } from "lucide-react";
 import {
@@ -200,6 +201,11 @@ const SidebarLayout: React.FC = () => {
       key: "/automation",
       icon: <RefreshCw size={20} />,
       label: "Tự động hóa",
+    });
+    menuItems.push({
+      key: "/ai-operations",
+      icon: <Bot size={20} />,
+      label: "Quản trị AI",
     });
   }
 
