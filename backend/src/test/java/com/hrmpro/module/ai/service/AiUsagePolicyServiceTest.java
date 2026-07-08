@@ -42,7 +42,7 @@ class AiUsagePolicyServiceTest {
 
         assertThatThrownBy(() -> usagePolicyService.validate(validRequest()))
                 .isInstanceOf(AppException.class)
-                .hasMessageContaining("AI is disabled");
+                .hasMessageContaining("AI đang tắt");
     }
 
     @Test
@@ -52,7 +52,7 @@ class AiUsagePolicyServiceTest {
 
         assertThatThrownBy(() -> usagePolicyService.validate(validRequest()))
                 .isInstanceOf(AppException.class)
-                .hasMessageContaining("AI feature is disabled");
+                .hasMessageContaining("Tính năng AI đang tắt");
     }
 
     @Test
@@ -65,7 +65,7 @@ class AiUsagePolicyServiceTest {
 
         assertThatThrownBy(() -> usagePolicyService.validate(request))
                 .isInstanceOf(AppException.class)
-                .hasMessageContaining("role is not allowed");
+                .hasMessageContaining("Vai trò người dùng không được phép sử dụng AI");
     }
 
     @Test
@@ -77,7 +77,7 @@ class AiUsagePolicyServiceTest {
 
         assertThatThrownBy(() -> usagePolicyService.validate(request))
                 .isInstanceOf(AppException.class)
-                .hasMessageContaining("prompt is too large");
+                .hasMessageContaining("Nội dung yêu cầu AI quá dài");
     }
 
     @Test
@@ -88,7 +88,7 @@ class AiUsagePolicyServiceTest {
 
         assertThatThrownBy(() -> usagePolicyService.validate(validRequest()))
                 .isInstanceOf(AppException.class)
-                .hasMessageContaining("daily AI quota");
+                .hasMessageContaining("Đã vượt hạn mức AI trong ngày");
     }
 
     private AiGenerationRequest validRequest() {

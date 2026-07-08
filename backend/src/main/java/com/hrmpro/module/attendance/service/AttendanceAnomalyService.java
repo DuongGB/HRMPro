@@ -90,7 +90,7 @@ public class AttendanceAnomalyService {
         Integer lateCount = summary.getLateCount();
         if (lateCount != null && lateCount >= 5) {
             createIfAbsent(summary.getEmployee(), "MONTHLY_LATE_COUNT", SEVERITY_MEDIUM, periodStart, periodEnd,
-                    "Nhan vien co " + lateCount + " lan di muon trong thang hien tai.", created);
+                    "Nhân viên có " + lateCount + " lần đi muộn trong tháng hiện tại.", created);
         }
     }
 
@@ -102,7 +102,7 @@ public class AttendanceAnomalyService {
                 .count();
         if (count >= 3) {
             createIfAbsent(employee, "MONDAY_FRIDAY_ABSENCE_PATTERN", SEVERITY_MEDIUM, periodStart, periodEnd,
-                    "Co " + count + " ngay vang vao thu Hai/thu Sau trong thang.", created);
+                    "Có " + count + " ngày vắng vào thứ Hai/thứ Sáu trong tháng.", created);
         }
     }
 
@@ -116,7 +116,7 @@ public class AttendanceAnomalyService {
         });
         if (hasGhostLog) {
             createIfAbsent(employee, "GHOST_ATTENDANCE", SEVERITY_HIGH, periodStart, periodEnd,
-                    "Co ban ghi cham cong duoi 2 gio lam viec trong ngay.", created);
+                    "Có bản ghi chấm công dưới 2 giờ làm việc trong ngày.", created);
         }
     }
 
@@ -131,7 +131,7 @@ public class AttendanceAnomalyService {
         long highWeeks = weeklyMinutes.values().stream().filter(minutes -> minutes > 20L * 60L).count();
         if (highWeeks >= 2) {
             createIfAbsent(employee, "WEEKLY_OVERTIME", SEVERITY_HIGH, periodStart, periodEnd,
-                    "Tong gio lam viec vuot 20 gio/tuan trong " + highWeeks + " tuan.", created);
+                    "Tổng giờ làm việc vượt 20 giờ/tuần trong " + highWeeks + " tuần.", created);
         }
     }
 
@@ -162,7 +162,7 @@ public class AttendanceAnomalyService {
                 .divide(BigDecimal.valueOf(previousActualDays.size()), 2, java.math.RoundingMode.HALF_UP);
         if (average.signum() > 0 && currentActual.compareTo(average.multiply(BigDecimal.valueOf(0.8))) < 0) {
             createIfAbsent(employee, "ACTUAL_DAYS_DROP", SEVERITY_HIGH, periodStart, periodEnd,
-                    "So ngay cong thuc te giam hon 20% so voi trung binh 3 thang truoc.", created);
+                    "Số ngày công thực tế giảm hơn 20% so với trung bình 3 tháng trước.", created);
         }
     }
 
@@ -203,7 +203,7 @@ public class AttendanceAnomalyService {
             notificationService.createNotification(
                     manager,
                     "ATTENDANCE_ANOMALY",
-                    "Canh bao cham cong",
+                    "Cảnh báo chấm công",
                     anomaly.getMessage(),
                     "/dashboard"
             );
@@ -219,7 +219,7 @@ public class AttendanceAnomalyService {
                 .forEach(hr -> notificationService.createNotification(
                         hr,
                         "ATTENDANCE_ANOMALY",
-                        "Canh bao cham cong",
+                        "Cảnh báo chấm công",
                         anomaly.getMessage(),
                         "/dashboard"
                 ));

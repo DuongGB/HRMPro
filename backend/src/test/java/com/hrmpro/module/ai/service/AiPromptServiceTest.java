@@ -5,6 +5,7 @@ import com.hrmpro.module.ai.dto.AiGenerationResult;
 import com.hrmpro.common.exception.AppException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.http.HttpStatus;
 
 import java.util.Set;
@@ -20,6 +21,30 @@ import static org.mockito.Mockito.verify;
 
 @DisplayName("AiPromptService Unit Tests")
 class AiPromptServiceTest {
+
+    @Test
+    @DisplayName("Spring context creates AiPromptService with primary and fallback providers")
+    void springContext_CreatesAiPromptServiceWithFallbackProvider() {
+        ApplicationContextRunner contextRunner = new ApplicationContextRunner()
+                .withBean(AiProvider.class, () -> request -> AiGenerationResult.builder()
+                        .content("Primary generated content")
+                        .finishReason("STOP")
+                        .provider("primary")
+                        .model("primary-model")
+                        .build())
+                .withBean("fallbackAiProvider", AiProvider.class, () -> request -> AiGenerationResult.builder()
+                        .content("Fallback generated content")
+                        .finishReason("FALLBACK")
+                        .provider("fallback")
+                        .model("fallback-model")
+                        .build())
+                .withBean(AiDataMaskingService.class)
+                .withBean(AiUsagePolicyService.class, () -> mock(AiUsagePolicyService.class))
+                .withBean(AiAuditService.class, () -> mock(AiAuditService.class))
+                .withBean(AiPromptService.class);
+
+        contextRunner.run(context -> assertThat(context).hasSingleBean(AiPromptService.class));
+    }
 
     @Test
     @DisplayName("generate masks prompt before provider call and records success audit")
@@ -117,7 +142,7 @@ class AiPromptServiceTest {
         AiProvider fallbackProvider = mock(AiProvider.class);
         AiUsagePolicyService usagePolicyService = mock(AiUsagePolicyService.class);
         AiAuditService auditService = mock(AiAuditService.class);
-        doThrow(new AppException("AI feature is disabled", HttpStatus.FORBIDDEN))
+        doThrow(new AppException("Tính năng AI đang tắt", HttpStatus.FORBIDDEN))
                 .when(usagePolicyService)
                 .validate(any(AiGenerationRequest.class));
         AiPromptService promptService = new AiPromptService(
@@ -138,7 +163,7 @@ class AiPromptServiceTest {
 
         assertThatThrownBy(() -> promptService.generate(request))
                 .isInstanceOf(AppException.class)
-                .hasMessageContaining("AI feature is disabled");
+                .hasMessageContaining("Tính năng AI đang tắt");
 
         verify(primaryProvider, never()).generate(any(AiGenerationRequest.class));
         verify(fallbackProvider, never()).generate(any(AiGenerationRequest.class));

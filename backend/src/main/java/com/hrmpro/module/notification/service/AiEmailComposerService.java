@@ -147,10 +147,10 @@ public class AiEmailComposerService {
     }
 
     private String buildPrompt(String emailType, String maskedContext) {
-        return "Ban la tro ly nhan su cua HRMPro. Hay viet email tieng Viet ngan gon, lich su, ro hanh dong can lam. "
-                + "Chi tra ve JSON hop le voi hai key subject va body.\n\n"
-                + "Loai email: " + emailType + "\n"
-                + "Ngu canh da an du lieu nhay cam:\n" + maskedContext;
+        return "Bạn là trợ lý nhân sự của HRMPro. Hãy viết email tiếng Việt ngắn gọn, lịch sự, rõ hành động cần làm. "
+                + "Chỉ trả về JSON hợp lệ với hai key subject và body.\n\n"
+                + "Loại email: " + emailType + "\n"
+                + "Ngữ cảnh đã ẩn dữ liệu nhạy cảm:\n" + maskedContext;
     }
 
     private String extractJsonObject(String content) {

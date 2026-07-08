@@ -404,7 +404,7 @@ public class PayrollService {
                 throw new RuntimeException("Cannot publish payroll run because critical payroll anomalies exist.");
             }
             if (hasWarning && !confirmWarnings) {
-                throw new RuntimeException("Payroll run has warning anomalies and requires HR confirmation.");
+                throw new RuntimeException("Kỳ lương có cảnh báo bất thường và cần HR xác nhận.");
             }
 
             run.setPublishedAt(LocalDateTime.now());

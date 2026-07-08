@@ -82,7 +82,7 @@ public class AiAssistantService {
         long lateCount = attendanceLogs.stream().filter(log -> "LATE".equals(log.getStatus())).count();
         String leaveSummary = balances.stream()
                 .map(balance -> String.format("%s: total=%s, used=%s, remaining=%s",
-                        balance.getLeaveType() != null ? safe(balance.getLeaveType().getName()) : "Leave",
+                        balance.getLeaveType() != null ? safe(balance.getLeaveType().getName()) : "Nghỉ phép",
                         number(balance.getTotalDays()),
                         number(balance.getUsedDays()),
                         number(balance.getRemainingDays())))
@@ -90,12 +90,12 @@ public class AiAssistantService {
         Payslip latestPayslip = payslips.isEmpty() ? null : payslips.get(0);
 
         return String.format("""
-                User question: %s
-                Employee profile: code=%s, status=%s, department=%s, position=%s, hireDate=%s
-                Leave balance year %d: %s
-                Latest published payslip: %s
-                Current month late count: %d
-                Policy citations:
+                Câu hỏi người dùng: %s
+                Hồ sơ nhân viên: mã=%s, trạng thái=%s, phòng ban=%s, chức vụ=%s, ngày vào làm=%s
+                Số dư phép năm %d: %s
+                Phiếu lương đã công bố gần nhất: %s
+                Số lần đi muộn trong tháng hiện tại: %d
+                Trích dẫn chính sách:
                 %s
                 """,
                 safe(question),
@@ -105,26 +105,26 @@ public class AiAssistantService {
                 employee.getPosition() != null ? safe(employee.getPosition().getName()) : "",
                 employee.getHireDate() != null ? employee.getHireDate() : "",
                 year,
-                leaveSummary.isBlank() ? "No leave balance found" : leaveSummary,
+                leaveSummary.isBlank() ? "Không tìm thấy số dư phép" : leaveSummary,
                 formatPayslip(latestPayslip),
                 lateCount,
                 formatCitations(citations));
     }
 
     private String buildPrompt(String maskedContext) {
-        return "Ban la tro ly HR noi bo cua HRMPro. Chi tra loi cac cau hoi tu phuc vu dua tren du lieu duoc cung cap: "
-                + "so du phep, phieu luong gan nhat, so lan di tre trong thang, va tom tat ho so nhan vien cua chinh nguoi hoi. "
-                + "Neu tra loi cau hoi chinh sach, bat buoc dua tren Policy citations va neu khong co citation thi noi khong du ngu canh. "
-                + "Khong thuc hien hanh dong ghi du lieu.\n\n"
+        return "Bạn là trợ lý HR nội bộ của HRMPro. Chỉ trả lời các câu hỏi tự phục vụ dựa trên dữ liệu được cung cấp: "
+                + "số dư phép, phiếu lương gần nhất, số lần đi trễ trong tháng và tóm tắt hồ sơ nhân viên của chính người hỏi. "
+                + "Nếu trả lời câu hỏi chính sách, bắt buộc dựa trên trích dẫn chính sách và nếu không có trích dẫn thì nói không đủ ngữ cảnh. "
+                + "Không thực hiện hành động ghi dữ liệu.\n\n"
                 + maskedContext;
     }
 
     private String formatCitations(List<KnowledgeCitationDto> citations) {
         if (citations == null || citations.isEmpty()) {
-            return "No policy citations found";
+            return "Không tìm thấy trích dẫn chính sách";
         }
         return citations.stream()
-                .map(citation -> String.format("- title=%s, category=%s, page=%s, section=%s, content=%s",
+                .map(citation -> String.format("- tiêu đề=%s, danh mục=%s, trang=%s, mục=%s, nội dung=%s",
                         safe(citation.documentTitle()),
                         safe(citation.category()),
                         citation.pageNumber() == null ? "" : citation.pageNumber(),
@@ -145,9 +145,9 @@ public class AiAssistantService {
 
     private String formatPayslip(Payslip payslip) {
         if (payslip == null || payslip.getPayrollRun() == null) {
-            return "No published payslip found";
+            return "Không tìm thấy phiếu lương đã công bố";
         }
-        return String.format("%s/%s, gross=%s, net=%s",
+        return String.format("%s/%s, lương gộp=%s, lương thực nhận=%s",
                 payslip.getPayrollRun().getMonth(),
                 payslip.getPayrollRun().getYear(),
                 number(payslip.getGrossSalary()),

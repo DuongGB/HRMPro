@@ -121,6 +121,6 @@ public class AttendanceController {
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'HR_ADMIN')")
     public ResponseEntity<ApiResponse<Void>> importAttendance(@RequestParam("file") MultipartFile file) {
         attendanceService.importAttendanceExcel(file);
-        return ResponseEntity.ok(ApiResponse.ok("Import dữ liệu chấm công từ file Excel thành công", null));
+        return ResponseEntity.ok(ApiResponse.ok("Nhập dữ liệu chấm công từ file Excel thành công", null));
     }
 }

@@ -1,6 +1,7 @@
 package com.hrmpro.module.dashboard.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hrmpro.common.exception.AppException;
 import com.hrmpro.module.ai.dto.AiGenerationRequest;
 import com.hrmpro.module.ai.dto.AiGenerationResult;
 import com.hrmpro.module.ai.service.AiDataMaskingService;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -62,8 +64,8 @@ class DashboardAiInsightServiceTest {
 
         AiInsightDto insight = service.generateInsights(10L, roles);
 
-        assertThat(insight.getSummary()).isEqualTo("Tom tat dashboard tu MockAiProvider.");
-        assertThat(insight.getRecommendations()).contains("Theo doi bien dong tuyen dung");
+        assertThat(insight.getSummary()).isEqualTo("Tóm tắt dashboard từ MockAiProvider.");
+        assertThat(insight.getRecommendations()).contains("Theo dõi biến động tuyển dụng");
         assertThat(insight.getGeneratedBy()).isEqualTo("mock");
         assertThat(providerRequest.get().type()).isEqualTo("DASHBOARD_INSIGHTS");
         assertThat(providerRequest.get().featureName()).isEqualTo("dashboard-insights");
@@ -106,6 +108,45 @@ class DashboardAiInsightServiceTest {
         verify(reportService, never()).getDashboardReport(any(), any());
     }
 
+    @Test
+    @DisplayName("generateInsights falls back to deterministic insight when AI is unavailable")
+    void generateInsights_WhenAiUnavailable_ReturnsDeterministicInsight() {
+        ReportService reportService = mock(ReportService.class);
+        AiPromptService promptService = mock(AiPromptService.class);
+        RedisTemplate<String, Object> redisTemplate = mock(RedisTemplate.class);
+        ValueOperations<String, Object> valueOperations = mock(ValueOperations.class);
+        DashboardAiInsightService service = new DashboardAiInsightService(
+                reportService,
+                promptService,
+                new AiDataMaskingService(),
+                redisTemplate,
+                Duration.ofHours(1),
+                new ObjectMapper()
+        );
+        List<String> roles = List.of("ROLE_HR_ADMIN");
+        DashboardReportDto report = DashboardReportDto.builder()
+                .totalEmployees(42L)
+                .activeJobs(3L)
+                .totalApplications(18L)
+                .currentMonthPayrollCost(BigDecimal.valueOf(123_000_000L))
+                .turnoverRate(4.2)
+                .deptHeadcounts(List.of(new DashboardReportDto.DeptHeadcount("Engineering", 12L)))
+                .build();
+
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get("ai:dashboard-insights:10:ROLE_HR_ADMIN")).thenReturn(null);
+        when(reportService.getDashboardReport(10L, roles)).thenReturn(report);
+        when(promptService.generate(any(AiGenerationRequest.class)))
+                .thenThrow(new AppException("AI đang tắt", HttpStatus.SERVICE_UNAVAILABLE));
+
+        AiInsightDto insight = service.generateInsights(10L, roles);
+
+        assertThat(insight.getGeneratedBy()).isEqualTo("deterministic");
+        assertThat(insight.getSummary()).contains("42 nhân viên");
+        assertThat(insight.getRecommendations()).isNotEmpty();
+        verify(valueOperations).set(eq("ai:dashboard-insights:10:ROLE_HR_ADMIN"), any(AiInsightDto.class), eq(Duration.ofHours(1)));
+    }
+
     private AiPromptService promptServiceCapturing(AtomicReference<AiGenerationRequest> providerRequest) {
         return new AiPromptService(
                 request -> {
@@ -113,9 +154,9 @@ class DashboardAiInsightServiceTest {
                     return AiGenerationResult.builder()
                             .content("""
                                     {
-                                      "summary": "Tom tat dashboard tu MockAiProvider.",
-                                      "recommendations": ["Theo doi bien dong tuyen dung", "Kiem tra du lieu cham cong"],
-                                      "riskHighlights": ["Chi phi luong can duoc theo doi"],
+                                      "summary": "Tóm tắt dashboard từ MockAiProvider.",
+                                      "recommendations": ["Theo dõi biến động tuyển dụng", "Kiểm tra dữ liệu chấm công"],
+                                      "riskHighlights": ["Chi phí lương cần được theo dõi"],
                                       "generatedBy": "mock"
                                     }
                                     """)

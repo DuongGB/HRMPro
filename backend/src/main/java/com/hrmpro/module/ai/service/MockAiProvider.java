@@ -12,30 +12,30 @@ public class MockAiProvider implements AiProvider {
     private final Map<String, String> responses = Map.of(
             "JD_GENERATOR", """
                     {
-                      "description": "Mo ta cong viec mau tu MockAiProvider cho HRMPro.",
-                      "requirements": "Yeu cau mau tu MockAiProvider, co the chinh sua truoc khi dang tin.",
-                      "suggestedTags": ["HRMPro", "Tuyen dung", "AI"]
+                      "description": "Mô tả công việc mẫu từ MockAiProvider cho HRMPro.",
+                      "requirements": "Yêu cầu mẫu từ MockAiProvider, có thể chỉnh sửa trước khi đăng tin.",
+                      "suggestedTags": ["HRMPro", "Tuyển dụng", "AI"]
                     }
                     """,
             "SMART_EMAIL", """
                     {
-                      "subject": "[HRMPro] Email draft mau tu MockAiProvider",
-                      "body": "Email draft mau tu MockAiProvider, vui long xem lai truoc khi gui."
+                      "subject": "[HRMPro] Email nháp mẫu từ MockAiProvider",
+                      "body": "Email nháp mẫu từ MockAiProvider, vui lòng xem lại trước khi gửi."
                     }
                     """,
             "PERFORMANCE_REVIEW", """
                     {
-                      "reviewerCommentDraft": "Nhan xet hieu suat mau tu MockAiProvider, quan ly can xem lai truoc khi luu.",
-                      "goalsNextDraft": "Muc tieu ky toi mau tu MockAiProvider.",
-                      "riskNotes": "Ghi chu rui ro mau tu MockAiProvider."
+                      "reviewerCommentDraft": "Nhận xét hiệu suất mẫu từ MockAiProvider, quản lý cần xem lại trước khi lưu.",
+                      "goalsNextDraft": "Mục tiêu kỳ tới mẫu từ MockAiProvider.",
+                      "riskNotes": "Ghi chú rủi ro mẫu từ MockAiProvider."
                     }
                     """,
-            "CHATBOT", "Cau tra loi HR mau tu MockAiProvider.",
+            "CHATBOT", "Câu trả lời HR mẫu từ MockAiProvider.",
             "DASHBOARD_INSIGHTS", """
                     {
-                      "summary": "Tom tat dashboard tu MockAiProvider.",
-                      "recommendations": ["Theo doi bien dong tuyen dung", "Kiem tra du lieu cham cong"],
-                      "riskHighlights": ["Chi phi luong can duoc theo doi"],
+                      "summary": "Tóm tắt dashboard từ MockAiProvider.",
+                      "recommendations": ["Theo dõi biến động tuyển dụng", "Kiểm tra dữ liệu chấm công"],
+                      "riskHighlights": ["Chi phí lương cần được theo dõi"],
                       "generatedBy": "mock"
                     }
                     """,
@@ -44,7 +44,7 @@ public class MockAiProvider implements AiProvider {
                       "score": 82,
                       "recommendation": "STRONG_MATCH",
                       "skills": ["Java", "Spring Boot", "PostgreSQL"],
-                      "summary": "Ung vien co ky nang phu hop voi JD mau."
+                      "summary": "Ứng viên có kỹ năng phù hợp với JD mẫu."
                     }
                     """
     );
@@ -55,7 +55,7 @@ public class MockAiProvider implements AiProvider {
 
     @Override
     public AiGenerationResult generate(AiGenerationRequest request) {
-        String content = responses.getOrDefault(request.type(), "AI draft mau tu MockAiProvider.");
+        String content = responses.getOrDefault(request.type(), "Bản nháp AI mẫu từ MockAiProvider.");
         int inputTokens = Math.max(1, safePrompt(request).length() / 4);
         int outputTokens = Math.max(1, content.length() / 4);
         return AiGenerationResult.builder()

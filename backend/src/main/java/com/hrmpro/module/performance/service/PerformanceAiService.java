@@ -64,11 +64,11 @@ public class PerformanceAiService {
         try {
             GeneratedReviewDraftDto draft = objectMapper.readValue(extractJsonObject(result.content()), GeneratedReviewDraftDto.class);
             if (isBlank(draft.getReviewerCommentDraft()) || isBlank(draft.getGoalsNextDraft())) {
-                throw new AppException("AI review draft response is incomplete", HttpStatus.BAD_GATEWAY);
+                throw new AppException("Phản hồi bản nháp đánh giá từ AI chưa đầy đủ", HttpStatus.BAD_GATEWAY);
             }
             return draft;
         } catch (JsonProcessingException ex) {
-            throw new AppException("AI review draft response is invalid", HttpStatus.BAD_GATEWAY);
+            throw new AppException("Phản hồi bản nháp đánh giá từ AI không hợp lệ", HttpStatus.BAD_GATEWAY);
         }
     }
 
@@ -102,19 +102,19 @@ public class PerformanceAiService {
                 .collect(Collectors.joining(", "));
 
         return String.format("""
-                Employee code: %s
-                Department: %s
-                Cycle: %s
-                Status: %s
-                Self score: %s
-                Self strengths: %s
-                Self improvements: %s
-                Self goals next: %s
-                KPI records:
+                Mã nhân viên: %s
+                Phòng ban: %s
+                Chu kỳ: %s
+                Trạng thái: %s
+                Điểm tự đánh giá: %s
+                Điểm mạnh tự đánh giá: %s
+                Điểm cần cải thiện: %s
+                Mục tiêu kỳ tới: %s
+                Bản ghi KPI:
                 %s
-                Attendance summary: lateCount=%d, absenceCount=%d
-                Leave summary: approvedLeaveDays=%s
-                Performance trend: previousScores=[%s]
+                Tóm tắt chấm công: số lần đi muộn=%d, số lần vắng=%d
+                Tóm tắt nghỉ phép: số ngày nghỉ đã duyệt=%s
+                Xu hướng hiệu suất: điểm các kỳ trước=[%s]
                 """,
                 safe(employee != null ? employee.getEmployeeCode() : null),
                 employee != null && employee.getDepartment() != null ? safe(employee.getDepartment().getName()) : "",
@@ -132,18 +132,18 @@ public class PerformanceAiService {
     }
 
     private String buildPrompt(String safeContext) {
-        return "Ban la tro ly HRMPro ho tro quan ly viet nhap danh gia hieu suat bang tieng Viet. "
-                + "Chi dua ra ban nhap de quan ly xem lai, khong dua ket luan phan biet doi xu. "
-                + "Chi tra ve JSON hop le voi reviewerCommentDraft, goalsNextDraft, riskNotes.\n\n"
-                + "Ngu canh da loai tru du lieu nhay cam:\n" + safeContext;
+        return "Bạn là trợ lý HRMPro hỗ trợ quản lý viết nháp đánh giá hiệu suất bằng tiếng Việt. "
+                + "Chỉ đưa ra bản nháp để quản lý xem lại, không đưa kết luận phân biệt đối xử. "
+                + "Chỉ trả về JSON hợp lệ với reviewerCommentDraft, goalsNextDraft, riskNotes.\n\n"
+                + "Ngữ cảnh đã loại trừ dữ liệu nhạy cảm:\n" + safeContext;
     }
 
     private String formatKpis(List<KpiRecord> kpis) {
         if (kpis == null || kpis.isEmpty()) {
-            return "- No KPI records";
+            return "- Không có bản ghi KPI";
         }
         return kpis.stream()
-                .map(kpi -> String.format("- %s | weight=%s | target=%s | actual=%s | score=%s",
+                .map(kpi -> String.format("- %s | trọng số=%s | mục tiêu=%s | thực tế=%s | điểm=%s",
                         safe(kpi.getKpiName()),
                         number(kpi.getWeight()),
                         safe(kpi.getTarget()),

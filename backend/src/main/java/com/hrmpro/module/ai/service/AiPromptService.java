@@ -2,6 +2,7 @@ package com.hrmpro.module.ai.service;
 
 import com.hrmpro.module.ai.dto.AiGenerationRequest;
 import com.hrmpro.module.ai.dto.AiGenerationResult;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +15,7 @@ public class AiPromptService {
     private final AiUsagePolicyService usagePolicyService;
     private final AiAuditService auditService;
 
+    @Autowired
     public AiPromptService(
             AiProvider aiProvider,
             @Qualifier("fallbackAiProvider") AiProvider fallbackProvider,

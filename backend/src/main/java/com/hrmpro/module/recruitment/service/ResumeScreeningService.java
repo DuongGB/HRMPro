@@ -116,20 +116,20 @@ public class ResumeScreeningService {
     private String buildPrompt(Application application, String cvText) {
         JobPosting job = application.getJobPosting();
         return """
-                Ban la chuyen gia tuyen dung HRMPro. Hay cham diem CV theo JD.
-                Chi tra ve JSON hop le voi key: score, recommendation, skills, summary.
-                recommendation chi duoc la STRONG_MATCH, POTENTIAL hoac WEAK_MATCH.
+                Bạn là chuyên gia tuyển dụng HRMPro. Hãy chấm điểm CV theo JD.
+                Chỉ trả về JSON hợp lệ với key: score, recommendation, skills, summary.
+                recommendation chỉ được là STRONG_MATCH, POTENTIAL hoặc WEAK_MATCH.
 
-                Thong tin ung vien:
-                Candidate name: %s
-                Candidate email: %s
-                Candidate phone: %s
+                Thông tin ứng viên:
+                Tên ứng viên: %s
+                Email ứng viên: %s
+                Số điện thoại ứng viên: %s
 
                 Tin tuyen dung:
-                Title: %s
-                Requirements: %s
+                Tiêu đề: %s
+                Yêu cầu: %s
 
-                Noi dung CV:
+                Nội dung CV:
                 %s
                 """.formatted(
                 safeValue(application.getCandidateName()),

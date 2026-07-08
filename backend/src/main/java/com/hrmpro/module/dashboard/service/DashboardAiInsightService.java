@@ -65,10 +65,18 @@ public class DashboardAiInsightService {
                 .metadata(Map.of("cacheKey", cacheKey))
                 .build();
 
-        AiGenerationResult result = aiPromptService.generate(request);
-        AiInsightDto insight = parseInsight(result.content());
-        if (isBlank(insight.getGeneratedBy())) {
-            insight.setGeneratedBy(result.provider());
+        AiInsightDto insight;
+        try {
+            AiGenerationResult result = aiPromptService.generate(request);
+            insight = parseInsight(result.content());
+            if (isBlank(insight.getGeneratedBy())) {
+                insight.setGeneratedBy(result.provider());
+            }
+        } catch (AppException ex) {
+            if (ex.getStatus() != HttpStatus.SERVICE_UNAVAILABLE) {
+                throw ex;
+            }
+            insight = deterministicInsight(report);
         }
         redisTemplate.opsForValue().set(cacheKey, insight, aiCacheTtl);
         return insight;
@@ -98,10 +106,10 @@ public class DashboardAiInsightService {
     }
 
     private String buildPrompt(String safeContext, String requesterRole) {
-        return "Ban la tro ly phan tich dashboard HRMPro. Dua ra insight ngan gon bang tieng Viet cho role "
+        return "Bạn là trợ lý phân tích dashboard HRMPro. Đưa ra gợi ý ngắn gọn bằng tiếng Việt cho vai trò "
                 + requesterRole
-                + ". Chi tra ve JSON hop le voi summary, recommendations, riskHighlights, generatedBy. "
-                + "Khong thay doi turnoverRate hien tai va khong dua thong tin ca nhan nhan vien.\n\n"
+                + ". Chỉ trả về JSON hợp lệ với summary, recommendations, riskHighlights, generatedBy. "
+                + "Không thay đổi turnoverRate hiện tại và không đưa thông tin cá nhân nhân viên.\n\n"
                 + safeContext;
     }
 
@@ -109,7 +117,7 @@ public class DashboardAiInsightService {
         try {
             AiInsightDto insight = objectMapper.readValue(extractJsonObject(content), AiInsightDto.class);
             if (isBlank(insight.getSummary())) {
-                throw new AppException("AI dashboard insight response is incomplete", HttpStatus.BAD_GATEWAY);
+                throw new AppException("Phản hồi gợi ý dashboard từ AI chưa đầy đủ", HttpStatus.BAD_GATEWAY);
             }
             if (insight.getRecommendations() == null) {
                 insight.setRecommendations(List.of());
@@ -119,15 +127,30 @@ public class DashboardAiInsightService {
             }
             return insight;
         } catch (JsonProcessingException ex) {
-            throw new AppException("AI dashboard insight response is invalid", HttpStatus.BAD_GATEWAY);
+            throw new AppException("Phản hồi gợi ý dashboard từ AI không hợp lệ", HttpStatus.BAD_GATEWAY);
         }
     }
 
     private AiInsightDto noDataInsight() {
         return AiInsightDto.builder()
-                .summary("Chua co du lieu dashboard de tao insight chi tiet.")
-                .recommendations(List.of("Cap nhat du lieu nhan su, cham cong, tuyen dung hoac bang luong de nhan goi y van hanh."))
+                .summary("Chưa có dữ liệu dashboard để tạo gợi ý chi tiết.")
+                .recommendations(List.of("Cập nhật dữ liệu nhân sự, chấm công, tuyển dụng hoặc bảng lương để nhận gợi ý vận hành."))
                 .riskHighlights(List.of())
+                .generatedBy("deterministic")
+                .build();
+    }
+
+    private AiInsightDto deterministicInsight(DashboardReportDto report) {
+        return AiInsightDto.builder()
+                .summary("Dashboard hiện có " + number(report.getTotalEmployees())
+                        + " nhân viên, " + number(report.getActiveJobs())
+                        + " vị trí đang tuyển và " + number(report.getTotalApplications())
+                        + " hồ sơ ứng tuyển.")
+                .recommendations(List.of(
+                        "Kiểm tra các chỉ số tuyển dụng, chấm công và chi phí lương trước cuộc họp vận hành.",
+                        "Bật cấu hình AI khi cần phân tích ngôn ngữ tự nhiên chi tiết hơn."
+                ))
+                .riskHighlights(List.of("AI đang tạm thời không khả dụng, gợi ý hiện tại được tạo từ quy tắc nội bộ."))
                 .generatedBy("deterministic")
                 .build();
     }

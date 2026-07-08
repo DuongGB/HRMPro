@@ -32,7 +32,7 @@ public class SpringAiProvider implements AiProvider {
     @SuppressWarnings("unchecked")
     public AiGenerationResult generate(AiGenerationRequest request) {
         if (properties.getApiKey() == null || properties.getApiKey().isBlank()) {
-            throw new AppException("AI provider is not configured", HttpStatus.SERVICE_UNAVAILABLE);
+            throw new AppException("Nhà cung cấp AI chưa được cấu hình", HttpStatus.SERVICE_UNAVAILABLE);
         }
 
         Map<String, Object> body = Map.of(

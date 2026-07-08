@@ -78,17 +78,17 @@ public class RecruitmentAiService {
     private String buildPrompt(GenerateJdRequest request) {
         String examples = loadMaskedPreviousExamples();
         StringBuilder prompt = new StringBuilder();
-        prompt.append("Ban la chuyen gia tuyen dung cho he thong HRMPro. ")
-                .append("Hay tao noi dung JD bang tieng Viet, ro rang, chuyen nghiep va co the chinh sua. ")
-                .append("Chi tra ve JSON hop le voi cac key: description, requirements, suggestedTags.\n\n")
-                .append("Thong tin can tao:\n")
-                .append("- Tieu de: ").append(request.title().trim()).append('\n')
-                .append("- Phong ban: ").append(request.departmentName().trim()).append('\n')
-                .append("- Vi tri: ").append(displayValue(request.positionName())).append('\n')
-                .append("- Khoang luong: ").append(displayValue(request.salaryRange())).append('\n')
-                .append("- So luong tuyen: ").append(request.headcount() == null ? 1 : request.headcount()).append("\n\n")
-                .append("Vi du JD noi bo da an du lieu nhay cam, chi dung tham khao van phong:\n")
-                .append(examples.isBlank() ? "- Khong co vi du phu hop." : examples);
+        prompt.append("Bạn là chuyên gia tuyển dụng cho hệ thống HRMPro. ")
+                .append("Hãy tạo nội dung JD bằng tiếng Việt, rõ ràng, chuyên nghiệp và có thể chỉnh sửa. ")
+                .append("Chỉ trả về JSON hợp lệ với các key: description, requirements, suggestedTags.\n\n")
+                .append("Thông tin cần tạo:\n")
+                .append("- Tiêu đề: ").append(request.title().trim()).append('\n')
+                .append("- Phòng ban: ").append(request.departmentName().trim()).append('\n')
+                .append("- Vị trí: ").append(displayValue(request.positionName())).append('\n')
+                .append("- Khoảng lương: ").append(displayValue(request.salaryRange())).append('\n')
+                .append("- Số lượng tuyển: ").append(request.headcount() == null ? 1 : request.headcount()).append("\n\n")
+                .append("Ví dụ JD nội bộ đã ẩn dữ liệu nhạy cảm, chỉ dùng tham khảo văn phong:\n")
+                .append(examples.isBlank() ? "- Không có ví dụ phù hợp." : examples);
         return prompt.toString();
     }
 
@@ -103,7 +103,7 @@ public class RecruitmentAiService {
 
     private String toMaskedExample(JobPosting job) {
         String rawExample = String.format(
-                "Tin: %s%nMo ta: %s%nYeu cau: %s",
+                "Tin: %s%nMô tả: %s%nYêu cầu: %s",
                 safeValue(job.getTitle()),
                 safeValue(job.getDescription()),
                 safeValue(job.getRequirements())
@@ -137,7 +137,7 @@ public class RecruitmentAiService {
     }
 
     private String displayValue(String value) {
-        return isBlank(value) ? "Chua cung cap" : value.trim();
+        return isBlank(value) ? "Chưa cung cấp" : value.trim();
     }
 
     private String safeValue(String value) {

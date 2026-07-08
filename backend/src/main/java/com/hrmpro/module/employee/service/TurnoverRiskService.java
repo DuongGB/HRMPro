@@ -24,8 +24,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -49,19 +52,19 @@ public class TurnoverRiskService {
 
         List<String> missingSignals = new ArrayList<>();
         if (historicalMonths < 6) {
-            missingSignals.add("Need at least 6 months of historical data");
+            missingSignals.add("Cần dữ liệu của ít nhất 6 tháng");
         }
         if (activeEmployees < 50) {
-            missingSignals.add("Need at least 50 active employees");
+            missingSignals.add("Cần ít nhất 50 nhân sự hoạt động");
         }
         if (terminatedEmployees == 0) {
-            missingSignals.add("Need terminated employee history");
+            missingSignals.add("Cần dữ liệu nhân sự đã nghỉ");
         }
         if (performanceReviewRepository.findAll().isEmpty()) {
-            missingSignals.add("Need performance history");
+            missingSignals.add("Cần dữ liệu đánh giá hiệu suất");
         }
         if (payslipRepository.findAll().isEmpty()) {
-            missingSignals.add("Need payroll history");
+            missingSignals.add("Cần dữ liệu bảng lương");
         }
 
         return TurnoverRiskDto.Readiness.builder()
@@ -88,8 +91,12 @@ public class TurnoverRiskService {
                 .sorted(Comparator.comparing(TurnoverRiskDto.RiskItem::getRiskScore).reversed())
                 .toList();
 
+        Map<Long, EmployeeTurnoverRisk> existingSnapshots = turnoverRiskRepository.findByPeriodOrderByRiskScoreDesc(period).stream()
+                .filter(snapshot -> snapshot.getEmployee() != null && snapshot.getEmployee().getId() != null)
+                .collect(Collectors.toMap(snapshot -> snapshot.getEmployee().getId(), Function.identity(), (left, right) -> left));
+
         List<EmployeeTurnoverRisk> snapshots = items.stream()
-                .map(this::toEntity)
+                .map(item -> toEntity(item, existingSnapshots.get(item.getEmployeeId())))
                 .toList();
         turnoverRiskRepository.saveAll(snapshots);
         return items;
@@ -111,7 +118,7 @@ public class TurnoverRiskService {
         addSalaryFactor(factors, employee);
         addDepartmentTurnoverFactor(factors, employee, employees);
         if ("PROBATION".equals(employee.getStatus())) {
-            factors.add(new Factor("Employment status: probation employee still in early retention window", 10));
+            factors.add(new Factor("Trạng thái thử việc còn trong giai đoạn cần giữ chân sớm", 10));
         }
 
         int score = Math.min(100, factors.stream().mapToInt(Factor::points).sum());
@@ -147,14 +154,14 @@ public class TurnoverRiskService {
                 .limit(Math.max(1, attendance.size() - recent.size()))
                 .toList());
         if (recentRatio.compareTo(BigDecimal.valueOf(0.75)) < 0) {
-            factors.add(new Factor("Attendance ratio below 75% in recent months", 35));
+            factors.add(new Factor("Tỷ lệ chấm công dưới 75% trong các tháng gần đây", 35));
         } else if (earlierRatio.subtract(recentRatio).compareTo(BigDecimal.valueOf(0.15)) > 0) {
-            factors.add(new Factor("Attendance trend declined by more than 15 percentage points", 25));
+            factors.add(new Factor("Xu hướng chấm công giảm hơn 15 điểm phần trăm", 25));
         }
 
         int recentLateCount = recent.stream().mapToInt(s -> s.getLateCount() == null ? 0 : s.getLateCount()).sum();
         if (recentLateCount >= 5) {
-            factors.add(new Factor("Attendance late count increased in recent months", 20));
+            factors.add(new Factor("Số lần đi muộn tăng trong các tháng gần đây", 20));
         }
     }
 
@@ -164,7 +171,7 @@ public class TurnoverRiskService {
                 .filter(request -> request.getStartDate() == null || !request.getStartDate().isBefore(LocalDate.now().minusMonths(6)))
                 .count();
         if (approvedLeaves >= 3) {
-            factors.add(new Factor("Leave frequency high in the last 6 months", 15));
+            factors.add(new Factor("Tần suất nghỉ phép cao trong 6 tháng gần đây", 15));
         }
     }
 
@@ -179,15 +186,15 @@ public class TurnoverRiskService {
         BigDecimal first = reviews.get(0).getFinalScore();
         BigDecimal latest = reviews.get(reviews.size() - 1).getFinalScore();
         if (latest.compareTo(BigDecimal.valueOf(2.5)) <= 0) {
-            factors.add(new Factor("Performance score is below retention threshold", 25));
+            factors.add(new Factor("Điểm hiệu suất thấp hơn ngưỡng giữ chân", 25));
         } else if (first.subtract(latest).compareTo(BigDecimal.ONE) > 0) {
-            factors.add(new Factor("Performance trend declined significantly", 20));
+            factors.add(new Factor("Xu hướng hiệu suất giảm đáng kể", 20));
         }
     }
 
     private void addTenureFactor(List<Factor> factors, Employee employee) {
         if (employee.getHireDate() != null && employee.getHireDate().isAfter(LocalDate.now().minusMonths(6))) {
-            factors.add(new Factor("Tenure under 6 months increases early attrition risk", 10));
+            factors.add(new Factor("Thâm niên dưới 6 tháng làm tăng rủi ro nghỉ sớm", 10));
         }
     }
 
@@ -201,7 +208,7 @@ public class TurnoverRiskService {
         if (first.signum() > 0) {
             BigDecimal change = latest.subtract(first).abs().divide(first, 4, RoundingMode.HALF_UP);
             if (change.compareTo(BigDecimal.valueOf(0.02)) < 0) {
-                factors.add(new Factor("Salary stagnation across recent payroll periods", 15));
+                factors.add(new Factor("Lương gần như không thay đổi trong các kỳ gần đây", 15));
             }
         }
     }
@@ -219,19 +226,19 @@ public class TurnoverRiskService {
         }
         long terminated = departmentEmployees.stream().filter(this::isTerminated).count();
         if (terminated * 100.0 / departmentEmployees.size() >= 20.0) {
-            factors.add(new Factor("Department turnover is elevated this year", 15));
+            factors.add(new Factor("Tỷ lệ nghỉ việc của phòng ban đang cao trong năm nay", 15));
         }
     }
 
-    private EmployeeTurnoverRisk toEntity(TurnoverRiskDto.RiskItem item) {
-        return EmployeeTurnoverRisk.builder()
-                .employee(Employee.builder().id(item.getEmployeeId()).build())
-                .riskScore(item.getRiskScore())
-                .riskLevel(item.getRiskLevel())
-                .topFactors(String.join(" | ", item.getTopFactors()))
-                .period(item.getPeriod())
-                .generatedAt(item.getGeneratedAt())
-                .build();
+    private EmployeeTurnoverRisk toEntity(TurnoverRiskDto.RiskItem item, EmployeeTurnoverRisk existingSnapshot) {
+        EmployeeTurnoverRisk snapshot = existingSnapshot == null ? new EmployeeTurnoverRisk() : existingSnapshot;
+        snapshot.setEmployee(Employee.builder().id(item.getEmployeeId()).build());
+        snapshot.setRiskScore(item.getRiskScore());
+        snapshot.setRiskLevel(item.getRiskLevel());
+        snapshot.setTopFactors(String.join(" | ", item.getTopFactors()));
+        snapshot.setPeriod(item.getPeriod());
+        snapshot.setGeneratedAt(item.getGeneratedAt());
+        return snapshot;
     }
 
     private BigDecimal averageAttendanceRatio(List<AttendanceSummary> summaries) {

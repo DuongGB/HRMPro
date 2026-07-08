@@ -394,17 +394,17 @@ public class HrmAutomationScheduler {
     }
 
     /**
-     * Tac vu 5: Phat hien bat thuong cham cong hang ngay sau khi du lieu tong hop da san sang.
+     * Tác vụ 5: Phát hiện bất thường chấm công hàng ngày sau khi dữ liệu tổng hợp đã sẵn sàng.
      */
     @Scheduled(cron = "0 30 1 * * ?")
     @Transactional
     public void attendanceAnomalyDetectionJob() {
-        log.info("Bat dau tac vu phat hien bat thuong cham cong...");
+        log.info("Bắt đầu tác vụ phát hiện bất thường chấm công...");
         try {
             int detected = attendanceAnomalyService.detectDailyAnomalies().size();
-            log.info("Da phat hien {} canh bao cham cong moi.", detected);
+            log.info("Đã phát hiện {} cảnh báo chấm công mới.", detected);
         } catch (Exception e) {
-            log.error("Loi khi phat hien bat thuong cham cong: {}", e.getMessage());
+            log.error("Lỗi khi phát hiện bất thường chấm công: {}", e.getMessage());
         }
     }
 }

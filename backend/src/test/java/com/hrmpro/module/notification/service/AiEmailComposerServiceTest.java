@@ -57,8 +57,8 @@ class AiEmailComposerServiceTest {
         when(aiPromptService.generate(any(AiGenerationRequest.class))).thenReturn(AiGenerationResult.builder()
                 .content("""
                         {
-                          "subject": "[HRMPro] Thu moi phong van Senior Java Developer",
-                          "body": "Xin chao, moi ban tham gia phong van theo lich de xuat."
+                          "subject": "[HRMPro] Thư mời phỏng vấn Senior Java Developer",
+                          "body": "Xin chào, mời bạn tham gia phỏng vấn theo lịch đề xuất."
                         }
                         """)
                 .finishReason("STOP")
@@ -68,8 +68,8 @@ class AiEmailComposerServiceTest {
 
         AiEmailComposerService.EmailDraft result = composerService.composeInterviewInvitationForCandidate(interview, fallback);
 
-        assertThat(result.subject()).contains("Thu moi phong van");
-        assertThat(result.body()).contains("moi ban tham gia");
+        assertThat(result.subject()).contains("Thư mời phỏng vấn");
+        assertThat(result.body()).contains("mời bạn tham gia");
 
         ArgumentCaptor<AiGenerationRequest> captor = ArgumentCaptor.forClass(AiGenerationRequest.class);
         verify(aiPromptService).generate(captor.capture());
@@ -96,7 +96,7 @@ class AiEmailComposerServiceTest {
 
         when(maskingService.maskSensitiveText(any(String.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(aiPromptService.generate(any(AiGenerationRequest.class)))
-                .thenThrow(new AppException("AI feature is disabled: smart-email", HttpStatus.FORBIDDEN));
+                .thenThrow(new AppException("Tính năng AI đang tắt: smart-email", HttpStatus.FORBIDDEN));
 
         AiEmailComposerService.EmailDraft result = composerService.composeInterviewApprovalRequest(interview, manager, fallback);
 
@@ -114,8 +114,8 @@ class AiEmailComposerServiceTest {
         when(aiPromptService.generate(any(AiGenerationRequest.class))).thenReturn(AiGenerationResult.builder()
                 .content("""
                         {
-                          "subject": "[HRMPro] Bang luong thang 06/2026 da san sang",
-                          "body": "Bang luong cua ban da duoc phat hanh tren HRMPro."
+                          "subject": "[HRMPro] Bảng lương tháng 06/2026 đã sẵn sàng",
+                          "body": "Bảng lương của bạn đã được phát hành trên HRMPro."
                         }
                         """)
                 .finishReason("STOP")

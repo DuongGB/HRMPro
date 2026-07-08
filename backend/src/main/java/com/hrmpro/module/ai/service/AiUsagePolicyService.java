@@ -20,10 +20,10 @@ public class AiUsagePolicyService {
 
     public void validate(AiGenerationRequest request) {
         if (!properties.isEnabled()) {
-            throw new AppException("AI is disabled", HttpStatus.SERVICE_UNAVAILABLE);
+            throw new AppException("AI đang tắt", HttpStatus.SERVICE_UNAVAILABLE);
         }
         if (!properties.getFeatures().getOrDefault(request.featureName(), false)) {
-            throw new AppException("AI feature is disabled: " + request.featureName(), HttpStatus.FORBIDDEN);
+            throw new AppException("Tính năng AI đang tắt: " + request.featureName(), HttpStatus.FORBIDDEN);
         }
         validateRole(request.requesterRole(), request.allowedRoles());
         validatePromptSize(request.prompt());
@@ -35,13 +35,13 @@ public class AiUsagePolicyService {
             return;
         }
         if (requesterRole == null || !allowedRoles.contains(requesterRole)) {
-            throw new AppException("AI requester role is not allowed", HttpStatus.FORBIDDEN);
+            throw new AppException("Vai trò người dùng không được phép sử dụng AI", HttpStatus.FORBIDDEN);
         }
     }
 
     private void validatePromptSize(String prompt) {
         if (prompt != null && prompt.length() > properties.getMaxInputChars()) {
-            throw new AppException("AI prompt is too large", HttpStatus.BAD_REQUEST);
+            throw new AppException("Nội dung yêu cầu AI quá dài", HttpStatus.BAD_REQUEST);
         }
     }
 
@@ -54,7 +54,7 @@ public class AiUsagePolicyService {
                 LocalDate.now().atStartOfDay()
         );
         if (count >= properties.getDailyUserLimit()) {
-            throw new AppException("daily AI quota exceeded", HttpStatus.TOO_MANY_REQUESTS);
+            throw new AppException("Đã vượt hạn mức AI trong ngày", HttpStatus.TOO_MANY_REQUESTS);
         }
     }
 }

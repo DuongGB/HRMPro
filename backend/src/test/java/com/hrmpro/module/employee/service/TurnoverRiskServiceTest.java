@@ -65,11 +65,11 @@ class TurnoverRiskServiceTest {
         assertThat(readiness.getActiveEmployees()).isEqualTo(2);
         assertThat(readiness.getTerminatedEmployees()).isZero();
         assertThat(readiness.getMissingSignals()).contains(
-                "Need at least 6 months of historical data",
-                "Need at least 50 active employees",
-                "Need terminated employee history",
-                "Need performance history",
-                "Need payroll history"
+                "Cần dữ liệu của ít nhất 6 tháng",
+                "Cần ít nhất 50 nhân sự hoạt động",
+                "Cần dữ liệu nhân sự đã nghỉ",
+                "Cần dữ liệu đánh giá hiệu suất",
+                "Cần dữ liệu bảng lương"
         );
     }
 
@@ -122,8 +122,8 @@ class TurnoverRiskServiceTest {
         assertThat(risks.get(0).getEmployeeId()).isEqualTo(10L);
         assertThat(risks.get(0).getRiskLevel()).isIn("HIGH", "CRITICAL");
         assertThat(risks.get(0).getTopFactors()).hasSizeLessThanOrEqualTo(3);
-        assertThat(risks.get(0).getTopFactors()).anyMatch(f -> f.contains("Attendance"));
-        assertThat(risks.get(0).getTopFactors()).anyMatch(f -> f.contains("Performance"));
+        assertThat(risks.get(0).getTopFactors()).anyMatch(f -> f.contains("chấm công"));
+        assertThat(risks.get(0).getTopFactors()).anyMatch(f -> f.contains("hiệu suất"));
 
         ArgumentCaptor<List<EmployeeTurnoverRisk>> captor = ArgumentCaptor.forClass(List.class);
         verify(turnoverRiskRepository).saveAll(captor.capture());
@@ -148,6 +148,38 @@ class TurnoverRiskServiceTest {
         List<TurnoverRiskDto.RiskItem> risks = turnoverRiskService.getAtRiskEmployees(99L, List.of("ROLE_MANAGER"));
 
         assertThat(risks).extracting(TurnoverRiskDto.RiskItem::getEmployeeId).containsExactly(10L);
+    }
+
+    @Test
+    @DisplayName("getAtRiskEmployees — cập nhật snapshot đã có trong cùng kỳ thay vì insert trùng")
+    void getAtRiskEmployees_WhenCurrentPeriodSnapshotExists_UpdatesExistingSnapshot() {
+        Employee employee = employee(14L, "ACTIVE", LocalDate.now().minusYears(1), null, null);
+        String period = LocalDate.now().getYear() + "-" + String.format("%02d", LocalDate.now().getMonthValue());
+        EmployeeTurnoverRisk existingSnapshot = EmployeeTurnoverRisk.builder()
+                .id(500L)
+                .employee(Employee.builder().id(14L).build())
+                .period(period)
+                .riskScore(20)
+                .riskLevel("LOW")
+                .topFactors("old")
+                .build();
+
+        when(employeeRepository.findAll()).thenReturn(List.of(employee));
+        when(attendanceSummaryRepository.findAll()).thenReturn(List.of());
+        when(leaveRequestRepository.findByEmployeeId(14L)).thenReturn(List.of());
+        when(performanceReviewRepository.findByEmployeeId(14L)).thenReturn(List.of());
+        when(payslipRepository.findPublishedPayslipsByEmployeeId(14L)).thenReturn(List.of());
+        when(turnoverRiskRepository.findByPeriodOrderByRiskScoreDesc(period)).thenReturn(List.of(existingSnapshot));
+        when(turnoverRiskRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+
+        turnoverRiskService.getAtRiskEmployees(null, List.of("ROLE_HR_ADMIN"));
+
+        ArgumentCaptor<List<EmployeeTurnoverRisk>> captor = ArgumentCaptor.forClass(List.class);
+        verify(turnoverRiskRepository).saveAll(captor.capture());
+        assertThat(captor.getValue()).hasSize(1);
+        assertThat(captor.getValue().get(0).getId()).isEqualTo(500L);
+        assertThat(captor.getValue().get(0).getEmployee().getId()).isEqualTo(14L);
+        assertThat(captor.getValue().get(0).getPeriod()).isEqualTo(period);
     }
 
     private static Employee employee(Long id, String status, LocalDate hireDate, LocalDate terminationDate, Employee manager) {
