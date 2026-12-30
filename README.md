@@ -11,6 +11,21 @@
 
 Dự án được thiết kế theo kiến trúc full-stack hiện đại với **Spring Boot 3 + Java 17** ở backend, **React 19 + TypeScript + Vite** ở frontend, sử dụng PostgreSQL cho dữ liệu nghiệp vụ, MongoDB cho dữ liệu chat, Redis cho cache/session realtime, MinIO cho object storage và Docker Compose cho hạ tầng local/production.
 
+## Video giới thiệu HRMPro
+
+[![Xem video HRMPro – quản lý nhân sự và trợ lý AI](docs/media/hrmpro-demo.jpg)](docs/media/hrmpro-demo.mp4)
+
+[Xem hoặc tải video Full HD](docs/media/hrmpro-demo.mp4) · 52 giây · Phụ đề tiếng Việt · Không âm thanh
+
+| Thời điểm | Nội dung |
+| --- | --- |
+| 00:04 | Xem cơ cấu nhân sự theo phòng ban và xu hướng chi phí lương. |
+| 00:09 | Tìm hồ sơ nhân viên, kiểm tra giờ vào và giờ ra, xét duyệt đơn nghỉ phép. |
+| 00:25 | Đối chiếu các khoản khấu trừ trên bảng lương và theo dõi ứng viên qua từng vòng tuyển dụng. |
+| 00:35 | Xem gợi ý của AI trên bảng điều khiển, kiểm tra các tính năng AI và hỏi trợ lý về số ngày phép còn lại. |
+
+Video sử dụng giao diện HRMPro với dữ liệu giả lập và phản hồi AI minh họa.
+
 ## Mục Lục
 
 - [Tính năng chính](#tinh-nang-chinh)
