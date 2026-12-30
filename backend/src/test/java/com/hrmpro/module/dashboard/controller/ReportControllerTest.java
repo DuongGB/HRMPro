@@ -150,7 +150,7 @@ class ReportControllerTest {
                 .activeEmployees(20)
                 .terminatedEmployees(1)
                 .predictiveEnabled(false)
-                .missingSignals(List.of("Need at least 6 months of historical data"))
+                .missingSignals(List.of("Cần ít nhất dữ liệu của 6 tháng"))
                 .build();
 
         when(turnoverRiskService.getReadiness()).thenReturn(readiness);
@@ -159,7 +159,7 @@ class ReportControllerTest {
                         .with(user(principal)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.predictiveEnabled").value(false))
-                .andExpect(jsonPath("$.data.missingSignals[0]").value("Need at least 6 months of historical data"));
+                .andExpect(jsonPath("$.data.missingSignals[0]").value("Cần ít nhất dữ liệu của 6 tháng"));
     }
 
     @Test
