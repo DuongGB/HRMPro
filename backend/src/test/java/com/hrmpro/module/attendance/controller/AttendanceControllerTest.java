@@ -210,6 +210,6 @@ class AttendanceControllerTest {
                         .with(user(principal))
                         .with(csrf()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("Import dữ liệu chấm công từ file Excel thành công"));
+                .andExpect(jsonPath("$.message").value("Nhập dữ liệu chấm công từ file Excel thành công"));
     }
 }

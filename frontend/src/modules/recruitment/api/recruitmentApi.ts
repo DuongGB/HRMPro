@@ -1,5 +1,9 @@
 import api from "../../../config/api";
 
+type ApiEnvelope<T> = {
+  data: T;
+};
+
 export interface JobPostingResponse {
   id: number;
   title: string;
@@ -18,6 +22,20 @@ export interface JobPostingResponse {
   createdByName: string | null;
 }
 
+export interface GenerateJdRequest {
+  title: string;
+  departmentName: string;
+  positionName?: string | null;
+  salaryRange?: string | null;
+  headcount?: number | null;
+}
+
+export interface GeneratedJdResponse {
+  description: string;
+  requirements: string;
+  suggestedTags: string[];
+}
+
 export interface ApplicationResponse {
   id: number;
   jobPostingId: number;
@@ -30,6 +48,9 @@ export interface ApplicationResponse {
   source: string; // LINKEDIN|INDEED|REFERRAL|WEBSITE
   stage: string; // NEW|SCREENING|INTERVIEW|OFFER|HIRED|REJECTED
   rejectedReason: string | null;
+  aiMatchScore: number | null;
+  aiAnalysis: string | null;
+  aiRecommendation: string | null;
   appliedAt: string;
   updatedAt: string;
 }
@@ -53,6 +74,15 @@ export interface InterviewResponse {
   approvalFeedback: string | null;
 }
 
+export interface InterviewSuggestionResponse {
+  scheduledAt: string;
+  durationMinutes: number;
+  interviewerId: number;
+  interviewerName: string;
+  score: number;
+  reason: string;
+}
+
 export const recruitmentApi = {
   // Job Postings
   getJobs: async (): Promise<JobPostingResponse[]> => {
@@ -69,6 +99,10 @@ export const recruitmentApi = {
   },
   updateJob: async (id: number, data: Partial<JobPostingResponse>): Promise<JobPostingResponse> => {
     const response = (await api.put(`/recruitment/jobs/${id}`, data)) as any;
+    return response.data;
+  },
+  generateJobDescription: async (data: GenerateJdRequest): Promise<GeneratedJdResponse> => {
+    const response = await api.post<unknown, ApiEnvelope<GeneratedJdResponse>>("/recruitment/jobs/generate-jd", data);
     return response.data;
   },
 
@@ -93,6 +127,16 @@ export const recruitmentApi = {
     const response = (await api.put(`/recruitment/applications/${id}/stage`, null, {
       params: { stage, rejectedReason },
     })) as any;
+    return response.data;
+  },
+  screenApplication: async (id: number): Promise<ApplicationResponse> => {
+    const response = await api.post<unknown, ApiEnvelope<ApplicationResponse>>(`/recruitment/applications/${id}/screen`);
+    return response.data;
+  },
+  getInterviewSuggestions: async (applicationId: number): Promise<InterviewSuggestionResponse[]> => {
+    const response = await api.get<unknown, ApiEnvelope<InterviewSuggestionResponse[]>>(
+      `/recruitment/applications/${applicationId}/interview-suggestions`
+    );
     return response.data;
   },
 

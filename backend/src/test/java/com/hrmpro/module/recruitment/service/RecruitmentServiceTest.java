@@ -4,6 +4,7 @@ import com.hrmpro.common.service.EmailService;
 import com.hrmpro.module.employee.entity.Employee;
 import com.hrmpro.module.employee.repository.EmployeeRepository;
 import com.hrmpro.module.employee.service.NotificationService;
+import com.hrmpro.module.notification.service.AiEmailComposerService;
 import com.hrmpro.module.notification.service.RealtimeNotificationService;
 import com.hrmpro.module.organization.entity.Department;
 import com.hrmpro.module.recruitment.entity.Application;
@@ -42,6 +43,7 @@ class RecruitmentServiceTest {
     @Mock private InterviewRepository interviewRepository;
     @Mock private EmployeeRepository employeeRepository;
     @Mock private EmailService emailService;
+    @Mock private AiEmailComposerService aiEmailComposerService;
     @Mock private NotificationService notificationService;
     @Mock private RealtimeNotificationService realtimeNotificationService;
 
@@ -147,6 +149,40 @@ class RecruitmentServiceTest {
         verify(emailService).sendEmail(eq("john@mail.com"), contains("Thư mời tham gia phỏng vấn"), anyString());
         verify(emailService).sendEmail(eq("interviewer@mail.com"), contains("Lịch phỏng vấn ứng viên"), anyString());
         verify(realtimeNotificationService).broadcastInterviewApprovalUpdate(any());
+    }
+
+    @Test
+    @DisplayName("approveInterviewSchedule — dùng AI email draft khi composer trả về nội dung")
+    void approveInterviewSchedule_Approved_UsesAiEmailDrafts() {
+        Employee interviewer = Employee.builder().id(15L).firstName("Interviewer").lastName("Tran").email("interviewer@mail.com").build();
+        JobPosting job = JobPosting.builder().id(10L).title("Java Dev").build();
+        Application app = Application.builder().id(100L).candidateName("John").candidateEmail("john@mail.com").jobPosting(job).build();
+
+        Interview interview = Interview.builder()
+                .id(200L)
+                .application(app)
+                .round(1)
+                .scheduledAt(LocalDateTime.of(2026, 6, 25, 10, 0))
+                .interviewType(InterviewType.ONLINE)
+                .meetingUrl("http://meet.google.com")
+                .interviewers("[\"15\"]")
+                .approvalStatus(InterviewApprovalStatus.PENDING)
+                .build();
+
+        when(interviewRepository.findById(200L)).thenReturn(Optional.of(interview));
+        when(employeeRepository.findById(15L)).thenReturn(Optional.of(interviewer));
+        when(interviewRepository.save(any(Interview.class))).thenAnswer(i -> i.getArgument(0));
+        when(aiEmailComposerService.composeInterviewInvitationForCandidate(eq(interview), any()))
+                .thenReturn(new AiEmailComposerService.EmailDraft("AI candidate subject", "AI candidate body"));
+        when(aiEmailComposerService.composeInterviewInvitationForInterviewer(eq(interview), eq(interviewer), any()))
+                .thenReturn(new AiEmailComposerService.EmailDraft("AI interviewer subject", "AI interviewer body"));
+
+        recruitmentService.approveInterviewSchedule(
+                200L, InterviewApprovalStatus.APPROVED, "Lịch OK", 15L, false
+        );
+
+        verify(emailService).sendEmail("john@mail.com", "AI candidate subject", "AI candidate body");
+        verify(emailService).sendEmail("interviewer@mail.com", "AI interviewer subject", "AI interviewer body");
     }
 
     @Test

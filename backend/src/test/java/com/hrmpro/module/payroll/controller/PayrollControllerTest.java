@@ -10,6 +10,7 @@ import com.hrmpro.module.payroll.dto.SalaryConfigDto;
 import com.hrmpro.module.payroll.entity.PayrollRun;
 import com.hrmpro.module.payroll.entity.SalaryConfig;
 import com.hrmpro.module.employee.entity.Employee;
+import com.hrmpro.module.payroll.service.PayrollAnomalyService;
 import com.hrmpro.module.payroll.service.PayrollService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -52,6 +53,8 @@ class PayrollControllerTest {
     @MockBean
     private PayrollService payrollService;
 
+    @MockBean
+    private PayrollAnomalyService payrollAnomalyService;
 
     @MockBean(name = "hrmSecurity")
     private HrmSecurityEvaluator hrmSecurity;

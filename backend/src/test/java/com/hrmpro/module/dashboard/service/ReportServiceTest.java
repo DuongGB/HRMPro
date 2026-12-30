@@ -65,10 +65,12 @@ class ReportServiceTest {
     @DisplayName("getDashboardReport — cho role HR_ADMIN → trả về thống kê chung + phòng ban + tuyển dụng")
     @SuppressWarnings("unchecked")
     void getDashboardReport_ForHrAdmin() {
-        Employee emp = Employee.builder().id(1L).status("ACTIVE").build();
+        Employee active = Employee.builder().id(1L).status("ACTIVE").build();
+        Employee probation = Employee.builder().id(2L).status("PROBATION").build();
+        Employee terminated = Employee.builder().id(3L).status("TERMINATED").build();
         JobPosting job = JobPosting.builder().id(1L).status("OPEN").build();
 
-        when(employeeRepository.findAll()).thenReturn(List.of(emp));
+        when(employeeRepository.findAll()).thenReturn(List.of(active, probation, terminated));
         when(jobPostingRepository.findByStatus("OPEN")).thenReturn(List.of(job));
         when(applicationRepository.count()).thenReturn(10L);
 
@@ -101,7 +103,8 @@ class ReportServiceTest {
         DashboardReportDto report = reportService.getDashboardReport(1L, List.of("ROLE_HR_ADMIN"));
 
         assertThat(report).isNotNull();
-        assertThat(report.getTotalEmployees()).isEqualTo(1L);
+        assertThat(report.getTotalEmployees()).isEqualTo(2L);
+        assertThat(report.getTurnoverRate()).isEqualTo(33.33);
         assertThat(report.getActiveJobs()).isEqualTo(1L);
         assertThat(report.getTotalApplications()).isEqualTo(10L);
         assertThat(report.getCurrentMonthPayrollCost()).isEqualTo(BigDecimal.valueOf(150000000));

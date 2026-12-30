@@ -47,6 +47,15 @@ public class Application {
     @Column(name = "rejected_reason")
     private String rejectedReason;
 
+    @Column(name = "ai_match_score")
+    private Integer aiMatchScore;
+
+    @Column(name = "ai_analysis", columnDefinition = "TEXT")
+    private String aiAnalysis;
+
+    @Column(name = "ai_recommendation", length = 30)
+    private String aiRecommendation;
+
     @Column(name = "applied_at")
     @Builder.Default
     private LocalDateTime appliedAt = LocalDateTime.now();

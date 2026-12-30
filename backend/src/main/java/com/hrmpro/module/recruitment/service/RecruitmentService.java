@@ -7,6 +7,7 @@ import com.hrmpro.module.recruitment.enums.InterviewResult;
 import com.hrmpro.module.recruitment.enums.InterviewApprovalStatus;
 import com.hrmpro.module.employee.repository.EmployeeRepository;
 import com.hrmpro.module.employee.service.NotificationService;
+import com.hrmpro.module.notification.service.AiEmailComposerService;
 import com.hrmpro.module.notification.service.RealtimeNotificationService;
 import com.hrmpro.module.organization.entity.Department;
 import com.hrmpro.module.organization.entity.Position;
@@ -26,6 +27,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,6 +40,7 @@ public class RecruitmentService {
     private final InterviewRepository interviewRepository;
     private final EmployeeRepository employeeRepository;
     private final EmailService emailService;
+    private final AiEmailComposerService aiEmailComposerService;
     private final NotificationService notificationService;
     private final RealtimeNotificationService realtimeNotificationService;
 
@@ -301,7 +304,12 @@ public class RecruitmentService {
                         job.getDepartment().getName(), interview.getRound(), timeStr,
                         interview.getInterviewType(), interview.getLocation() != null ? interview.getLocation() : interview.getMeetingUrl()
                 );
-                emailService.sendEmail(manager.getEmail(), subject, content);
+                AiEmailComposerService.EmailDraft fallback = new AiEmailComposerService.EmailDraft(subject, content);
+                AiEmailComposerService.EmailDraft draft = composeEmail(
+                        () -> aiEmailComposerService.composeInterviewApprovalRequest(interview, manager, fallback),
+                        fallback
+                );
+                emailService.sendEmail(manager.getEmail(), draft.subject(), draft.body());
             });
         }
     }
@@ -326,7 +334,12 @@ public class RecruitmentService {
                     recruiter.getFullName(), app.getCandidateName(), timeStr,
                     interview.getApprovalFeedback() != null ? interview.getApprovalFeedback() : "Không có lý do chi tiết."
             );
-            emailService.sendEmail(recruiter.getEmail(), subject, content);
+            AiEmailComposerService.EmailDraft fallback = new AiEmailComposerService.EmailDraft(subject, content);
+            AiEmailComposerService.EmailDraft draft = composeEmail(
+                    () -> aiEmailComposerService.composeInterviewApprovalSummaryForRecruiter(interview, recruiter, fallback),
+                    fallback
+            );
+            emailService.sendEmail(recruiter.getEmail(), draft.subject(), draft.body());
         }
     }
 
@@ -353,7 +366,12 @@ public class RecruitmentService {
                 app.getCandidateName(), job.getTitle(), interview.getRound(),
                 interview.getInterviewType(), timeStr, interview.getLocation() != null ? interview.getLocation() : interview.getMeetingUrl()
         );
-        emailService.sendEmail(app.getCandidateEmail(), candidateSubject, candidateContent);
+        AiEmailComposerService.EmailDraft candidateFallback = new AiEmailComposerService.EmailDraft(candidateSubject, candidateContent);
+        AiEmailComposerService.EmailDraft candidateDraft = composeEmail(
+                () -> aiEmailComposerService.composeInterviewInvitationForCandidate(interview, candidateFallback),
+                candidateFallback
+        );
+        emailService.sendEmail(app.getCandidateEmail(), candidateDraft.subject(), candidateDraft.body());
 
         // 2. Gửi email cho những người phỏng vấn (Interviewers)
         if (interview.getInterviewers() != null && !interview.getInterviewers().trim().isEmpty()) {
@@ -395,9 +413,26 @@ public class RecruitmentService {
                             interview.getRound(), timeStr, interview.getInterviewType(),
                             interview.getLocation() != null ? interview.getLocation() : interview.getMeetingUrl()
                     );
-                    emailService.sendEmail(emp.getEmail(), interviewerSubject, interviewerContent);
+                    AiEmailComposerService.EmailDraft interviewerFallback = new AiEmailComposerService.EmailDraft(interviewerSubject, interviewerContent);
+                    AiEmailComposerService.EmailDraft interviewerDraft = composeEmail(
+                            () -> aiEmailComposerService.composeInterviewInvitationForInterviewer(interview, emp, interviewerFallback),
+                            interviewerFallback
+                    );
+                    emailService.sendEmail(emp.getEmail(), interviewerDraft.subject(), interviewerDraft.body());
                 });
             }
+        }
+    }
+
+    private AiEmailComposerService.EmailDraft composeEmail(
+            Supplier<AiEmailComposerService.EmailDraft> composer,
+            AiEmailComposerService.EmailDraft fallback) {
+        try {
+            AiEmailComposerService.EmailDraft draft = composer.get();
+            return draft == null ? fallback : draft;
+        } catch (RuntimeException ex) {
+            log.warn("AI email composer fallback: {}", ex.getMessage());
+            return fallback;
         }
     }
 }

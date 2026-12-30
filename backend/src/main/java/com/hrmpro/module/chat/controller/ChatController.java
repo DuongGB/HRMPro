@@ -8,6 +8,7 @@ import com.hrmpro.module.chat.dto.ChatContactDto;
 import com.hrmpro.module.chat.dto.ChatMessageDto;
 import com.hrmpro.module.chat.document.ChatMessage;
 import com.hrmpro.module.chat.repository.ChatMessageMongoRepository;
+import com.hrmpro.module.chat.service.AiAssistantService;
 import com.hrmpro.module.employee.entity.Employee;
 import com.hrmpro.module.employee.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,7 @@ public class ChatController {
     private final UserRepository userRepository;
     private final SimpMessagingTemplate messagingTemplate;
     private final MinioService minioService;
+    private final AiAssistantService aiAssistantService;
 
     @Value("${app.minio.bucket.avatars:hrmpro-avatars}")
     private String avatarBucket;
@@ -105,6 +107,20 @@ public class ChatController {
         // 4. Không search: ưu tiên người đã từng chat (sort theo tin nhắn mới nhất)
         List<ChatContactDto> result = new ArrayList<>();
         Set<Long> addedIds = new HashSet<>();
+
+        result.add(ChatContactDto.builder()
+                .id(AiAssistantService.AI_BOT_ID)
+                .fullName(AiAssistantService.AI_BOT_NAME)
+                .departmentName("HR Self-Service")
+                .unreadCount(unreadCountByContact.getOrDefault(AiAssistantService.AI_BOT_ID, 0L))
+                .lastMessageContent(lastMessageByContact.containsKey(AiAssistantService.AI_BOT_ID)
+                        ? lastMessageByContact.get(AiAssistantService.AI_BOT_ID).getContent()
+                        : null)
+                .lastMessageTime(lastMessageByContact.containsKey(AiAssistantService.AI_BOT_ID)
+                        ? lastMessageByContact.get(AiAssistantService.AI_BOT_ID).getCreatedAt()
+                        : null)
+                .build());
+        addedIds.add(AiAssistantService.AI_BOT_ID);
 
         // 4a. Thêm người đã từng chat (theo thứ tự tin nhắn mới nhất)
         for (Map.Entry<Long, ChatMessage> entry : lastMessageByContact.entrySet()) {
@@ -199,6 +215,12 @@ public class ChatController {
         
         Employee sender = employeeRepository.findById(chatMessageDto.getSenderId())
                 .orElseThrow(() -> new RuntimeException("Sender not found"));
+
+        if (AiAssistantService.AI_BOT_ID.equals(chatMessageDto.getReceiverId())) {
+            handleAiBotMessage(chatMessageDto, sender, senderUsername);
+            return;
+        }
+
         Employee receiver = employeeRepository.findById(chatMessageDto.getReceiverId())
                 .orElseThrow(() -> new RuntimeException("Receiver not found"));
 
@@ -242,6 +264,44 @@ public class ChatController {
         log.info("Delivered chat message id={} back to sender username={}", savedMessage.getId(), senderUsername);
     }
 
+    private void handleAiBotMessage(ChatMessageDto chatMessageDto, Employee sender, String senderUsername) {
+        chatMessageRepository.save(ChatMessage.builder()
+                .senderId(sender.getId())
+                .receiverId(AiAssistantService.AI_BOT_ID)
+                .content(chatMessageDto.getContent())
+                .isRead(true)
+                .createdAt(LocalDateTime.now())
+                .build());
+
+        String answer;
+        try {
+            answer = aiAssistantService.answerSelfServiceQuestion(sender.getId(), chatMessageDto.getContent());
+        } catch (RuntimeException ex) {
+            log.warn("AI assistant fallback for senderId={}: {}", sender.getId(), ex.getMessage());
+            answer = "Mình chưa thể trả lời lúc này. Vui lòng thử lại sau hoặc liên hệ HR.";
+        }
+        ChatMessage savedBotMessage = chatMessageRepository.save(ChatMessage.builder()
+                .senderId(AiAssistantService.AI_BOT_ID)
+                .receiverId(sender.getId())
+                .content(answer)
+                .isRead(true)
+                .createdAt(LocalDateTime.now())
+                .build());
+
+        ChatMessageDto responseDto = ChatMessageDto.builder()
+                .id(savedBotMessage.getId())
+                .senderId(AiAssistantService.AI_BOT_ID)
+                .senderName(AiAssistantService.AI_BOT_NAME)
+                .receiverId(sender.getId())
+                .content(savedBotMessage.getContent())
+                .isRead(true)
+                .createdAt(savedBotMessage.getCreatedAt())
+                .build();
+
+        messagingTemplate.convertAndSendToUser(senderUsername, "/queue/chat", responseDto);
+        log.info("Delivered AI chat response id={} to sender username={}", savedBotMessage.getId(), senderUsername);
+    }
+
     // ==================== Helper methods ====================
 
     /**
@@ -260,6 +320,9 @@ public class ChatController {
     }
 
     private String getEmployeeName(Long employeeId) {
+        if (AiAssistantService.AI_BOT_ID.equals(employeeId)) {
+            return AiAssistantService.AI_BOT_NAME;
+        }
         try {
             return employeeRepository.findById(employeeId)
                     .map(Employee::getFullName)
@@ -271,6 +334,9 @@ public class ChatController {
     }
 
     private String getEmployeeAvatar(Long employeeId) {
+        if (AiAssistantService.AI_BOT_ID.equals(employeeId)) {
+            return null;
+        }
         try {
             return employeeRepository.findById(employeeId)
                     .map(emp -> getAvatarPresignedUrl(emp.getAvatarUrl()))

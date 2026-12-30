@@ -4,6 +4,7 @@ import com.hrmpro.module.attendance.entity.AttendanceSummary;
 import com.hrmpro.module.attendance.repository.AttendanceSummaryRepository;
 import com.hrmpro.module.dashboard.dto.DashboardReportDto;
 import com.hrmpro.module.dashboard.dto.EmployeeDashboardDto;
+import com.hrmpro.module.employee.entity.Employee;
 import com.hrmpro.module.employee.repository.EmployeeRepository;
 import com.hrmpro.module.leave.repository.LeaveRequestRepository;
 import com.hrmpro.module.payroll.entity.Payslip;
@@ -44,7 +45,8 @@ public class ReportService {
         DashboardReportDto.DashboardReportDtoBuilder builder = DashboardReportDto.builder();
 
         // 1. Thống kê chung (Cards)
-        long totalEmp = employeeRepository.findAll().stream()
+        List<Employee> employees = employeeRepository.findAll();
+        long totalEmp = employees.stream()
                 .filter(e -> "ACTIVE".equals(e.getStatus()) || "PROBATION".equals(e.getStatus()))
                 .count();
         builder.totalEmployees(totalEmp);
@@ -61,8 +63,7 @@ public class ReportService {
                 .getSingleResult();
         builder.currentMonthPayrollCost(latestPayrollCost);
 
-        // Tỷ lệ nghỉ việc trong năm (turnover rate) mock hoặc tính toán dựa trên ngày termination
-        builder.turnoverRate(4.2); 
+        builder.turnoverRate(calculateYearlyTurnoverRate(employees));
 
         // 2. Thống kê Headcount phòng ban (Cho HR/Admin)
         if (isHROrAdmin) {
@@ -150,6 +151,23 @@ public class ReportService {
         }
 
         return builder.build();
+    }
+
+    private Double calculateYearlyTurnoverRate(List<Employee> employees) {
+        long activeEmployees = employees.stream()
+                .filter(e -> "ACTIVE".equals(e.getStatus()) || "PROBATION".equals(e.getStatus()))
+                .count();
+        long terminatedThisYear = employees.stream()
+                .filter(e -> "TERMINATED".equals(e.getStatus()) || e.getTerminationDate() != null)
+                .filter(e -> e.getTerminationDate() == null || e.getTerminationDate().getYear() == LocalDate.now().getYear())
+                .count();
+        long denominator = activeEmployees + terminatedThisYear;
+        if (denominator == 0) {
+            return 0.0;
+        }
+        return BigDecimal.valueOf(terminatedThisYear * 100.0 / denominator)
+                .setScale(2, java.math.RoundingMode.HALF_UP)
+                .doubleValue();
     }
 
     /**

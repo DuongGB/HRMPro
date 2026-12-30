@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -99,22 +100,24 @@ public class AuthService {
             redisTemplate.delete(attemptsKey);
             redisTemplate.delete(ipAttemptsKey);
         } catch (BadCredentialsException e) {
+            ValueOperations<String, Object> valueOperations = redisTemplate.opsForValue();
+
             // Tăng bộ đếm thử sai của IP
-            Integer ipAttempts = (Integer) redisTemplate.opsForValue().get(ipAttemptsKey);
+            Integer ipAttempts = (Integer) valueOperations.get(ipAttemptsKey);
             if (ipAttempts == null) {
                 ipAttempts = 0;
             }
             ipAttempts++;
             if (ipAttempts >= 10) {
                 // Sai quá 10 lần từ 1 IP ở các tài khoản khác nhau -> Khóa IP 15 phút
-                redisTemplate.opsForValue().set(ipLockKey, "locked", 15, TimeUnit.MINUTES);
+                valueOperations.set(ipLockKey, "locked", 15, TimeUnit.MINUTES);
                 redisTemplate.delete(ipAttemptsKey);
             } else {
-                redisTemplate.opsForValue().set(ipAttemptsKey, ipAttempts, 30, TimeUnit.MINUTES);
+                valueOperations.set(ipAttemptsKey, ipAttempts, 30, TimeUnit.MINUTES);
             }
 
             // Lấy số lần thử sai hiện tại từ Redis
-            Integer attempts = (Integer) redisTemplate.opsForValue().get(attemptsKey);
+            Integer attempts = (Integer) valueOperations.get(attemptsKey);
             if (attempts == null) {
                 attempts = 0;
             }
@@ -122,14 +125,13 @@ public class AuthService {
 
             if (attempts >= 5) {
                 // Đạt 5 lần sai -> Khóa 10 phút
-                redisTemplate.opsForValue().set(lockKey, "locked", 10, TimeUnit.MINUTES);
+                valueOperations.set(lockKey, "locked", 10, TimeUnit.MINUTES);
                 redisTemplate.delete(attemptsKey);
                 throw new AppException("Tài khoản của bạn đã bị khóa tạm thời trong 10 phút do nhập sai mật khẩu quá 5 lần. Vui lòng thử lại sau.", HttpStatus.BAD_REQUEST);
             } else {
                 // Lưu lại số lần thử sai (hết hạn sau 30 phút)
-                redisTemplate.opsForValue().set(attemptsKey, attempts, 30, TimeUnit.MINUTES);
-                int remaining = 5 - attempts;
-                throw new AppException("Tên đăng nhập hoặc mật khẩu không chính xác. Bạn còn " + remaining + " lần thử.", HttpStatus.BAD_REQUEST);
+                valueOperations.set(attemptsKey, attempts, 30, TimeUnit.MINUTES);
+                throw e;
             }
         }
 

@@ -1,7 +1,18 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { reportApi, type DashboardReportResponse, type EmployeeDashboardResponse } from "../api/reportApi";
+import {
+  reportApi,
+  type AiInsightResponse,
+  type AttendanceAnomalyResponse,
+  type DashboardReportResponse,
+  type EmployeeDashboardResponse,
+  type TurnoverRiskItemResponse,
+  type TurnoverRiskReadinessResponse,
+} from "../api/reportApi";
 import { usePermission } from "../../../hooks/usePermission";
+import AiInsightsPanel from "../components/AiInsightsPanel";
+import AttendanceWarningsPanel from "../components/AttendanceWarningsPanel";
+import TurnoverRiskPanel from "../components/TurnoverRiskPanel";
 import {
   Users,
   Briefcase,
@@ -93,7 +104,7 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload, label, v
 };
 
 const DashboardPage: React.FC = () => {
-  const { user, userRoles } = usePermission();
+  const { user, userRoles, can } = usePermission();
 
   const isHR = userRoles.some(r => ["SUPER_ADMIN", "HR_ADMIN", "HR_STAFF"].includes(r));
   const isManager = userRoles.includes("MANAGER");
@@ -109,6 +120,32 @@ const DashboardPage: React.FC = () => {
     queryKey: ["employee-dashboard"],
     queryFn: reportApi.getEmployeeDashboard,
     enabled: isEmployee,
+  });
+
+  const canViewAiInsights = can("ai:use") && (isHR || isManager || isRecruiter);
+  const { data: aiInsight, isLoading: isAiInsightLoading } = useQuery<AiInsightResponse>({
+    queryKey: ["dashboard-ai-insights", user?.id, userRoles],
+    queryFn: reportApi.getAiInsights,
+    enabled: canViewAiInsights && !isEmployee,
+  });
+
+  const canViewAttendanceWarnings = can("ai:use") && (isHR || isManager);
+  const { data: attendanceAnomalies, isLoading: isAttendanceAnomaliesLoading } = useQuery<AttendanceAnomalyResponse[]>({
+    queryKey: ["dashboard-attendance-anomalies", user?.id, userRoles],
+    queryFn: reportApi.getAttendanceAnomalies,
+    enabled: canViewAttendanceWarnings && !isEmployee,
+  });
+
+  const canViewTurnoverRisk = can("ai:use") && (isHR || isManager);
+  const { data: turnoverReadiness, isLoading: isTurnoverReadinessLoading } = useQuery<TurnoverRiskReadinessResponse>({
+    queryKey: ["dashboard-turnover-readiness", user?.id, userRoles],
+    queryFn: reportApi.getTurnoverRiskReadiness,
+    enabled: can("ai:use") && isHR && !isEmployee,
+  });
+  const { data: turnoverRisks, isLoading: isTurnoverRisksLoading } = useQuery<TurnoverRiskItemResponse[]>({
+    queryKey: ["dashboard-turnover-risks", user?.id, userRoles],
+    queryFn: reportApi.getTurnoverRisks,
+    enabled: canViewTurnoverRisk && !isEmployee,
   });
 
   const formatCurrency = (val?: number | { _value?: number }) => {
@@ -208,6 +245,17 @@ const DashboardPage: React.FC = () => {
             </CardContent>
           </Card>
         </div>
+
+        <AiInsightsPanel insight={aiInsight} isLoading={isAiInsightLoading} />
+
+        <AttendanceWarningsPanel anomalies={attendanceAnomalies} isLoading={isAttendanceAnomaliesLoading} />
+
+        <TurnoverRiskPanel
+          readiness={turnoverReadiness}
+          risks={turnoverRisks}
+          isLoading={isTurnoverReadinessLoading || isTurnoverRisksLoading}
+          showReadiness={isHR}
+        />
 
         {/* Charts Grid */}
         <div className="grid gap-6 md:grid-cols-2">
@@ -416,6 +464,8 @@ const DashboardPage: React.FC = () => {
           </Card>
         </div>
 
+        <AiInsightsPanel insight={aiInsight} isLoading={isAiInsightLoading} />
+
         {/* Charts Grid */}
         <div className="grid gap-6 md:grid-cols-2">
           {/* Recruitment Funnel */}
@@ -520,6 +570,15 @@ const DashboardPage: React.FC = () => {
             <span>Trưởng phòng / Quản lý</span>
           </div>
         </div>
+
+        <AiInsightsPanel insight={aiInsight} isLoading={isAiInsightLoading} />
+
+        <AttendanceWarningsPanel anomalies={attendanceAnomalies} isLoading={isAttendanceAnomaliesLoading} />
+
+        <TurnoverRiskPanel
+          risks={turnoverRisks}
+          isLoading={isTurnoverRisksLoading}
+        />
 
         {/* Attendance Stats - Manager Priority */}
         <Card>
@@ -791,10 +850,10 @@ const DashboardPage: React.FC = () => {
     <div className="flex justify-center items-center min-h-[60vh]">
       <Card>
         <CardHeader>
-          <CardTitle>Không tìm thấy Dashboard</CardTitle>
+          <CardTitle>Không tìm thấy bảng điều khiển</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">Vai trò của bạn chưa được cấu hình trên Dashboard. Vui lòng liên hệ quản trị viên.</p>
+          <p className="text-muted-foreground">Vai trò của bạn chưa được cấu hình trên bảng điều khiển. Vui lòng liên hệ quản trị viên.</p>
         </CardContent>
       </Card>
     </div>

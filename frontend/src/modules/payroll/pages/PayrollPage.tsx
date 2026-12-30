@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { payrollApi, type SalaryConfigResponse, type EmployeeAllowanceResponse, type PayslipResponse } from "../api/payrollApi";
+import { PayrollAnomalyReviewPanel } from "../components/PayrollAnomalyReviewPanel";
 import { employeeApi } from "../../employee/api/employeeApi";
 import api from "../../../config/api";
 import { toast } from "sonner";
@@ -69,12 +70,13 @@ const ALLOWANCE_TYPE_LABELS: Record<string, string> = {
 
 const PayrollPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const { user } = usePermission();
+  const { user, can } = usePermission();
   const roles = user?.roles || [];
 
   const isSuperAdmin = roles.includes("SUPER_ADMIN");
   const isHRAdmin = roles.includes("HR_ADMIN");
   const isHR = roles.some(r => ["SUPER_ADMIN", "HR_ADMIN", "HR_STAFF"].includes(r));
+  const canUsePayrollAi = can("ai:payroll") && isHR;
 
   // State quản lý tab đang chọn
   const [activeMainTab, setActiveMainTab] = useState("my-payslips");
@@ -141,6 +143,12 @@ const PayrollPage: React.FC = () => {
     enabled: isHR && runIdNumber !== null,
   });
 
+  const { data: payrollAnomalies = [] } = useQuery({
+    queryKey: ["payroll-anomalies", runIdNumber],
+    queryFn: () => payrollApi.getRunAnomalies(runIdNumber!),
+    enabled: canUsePayrollAi && runIdNumber !== null,
+  });
+
   // 4. Lấy danh sách cấu hình lương gốc (Super Admin)
   const { data: salaryConfigs = [], isLoading: isConfigsLoading } = useQuery({
     queryKey: ["salary-configs"],
@@ -195,14 +203,18 @@ const PayrollPage: React.FC = () => {
 
   // 3. Khóa/Publish kỳ lương
   const updateRunStatusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: number; status: string }) => 
-      payrollApi.updateRunStatus(id, status),
+    mutationFn: ({ id, status, confirmWarnings = false }: { id: number; status: string; confirmWarnings?: boolean }) =>
+      payrollApi.updateRunStatus(id, status, confirmWarnings),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["payroll-runs"] });
       queryClient.invalidateQueries({ queryKey: ["payslips", data.id] });
+      queryClient.invalidateQueries({ queryKey: ["payroll-anomalies", data.id] });
       toast.success(`Trạng thái kỳ lương đã chuyển sang: ${RUN_STATUS_LABELS[data.status]}`);
     },
     onError: (error: any) => {
+      if (runIdNumber) {
+        queryClient.invalidateQueries({ queryKey: ["payroll-anomalies", runIdNumber] });
+      }
       toast.error(error.message || "Cập nhật trạng thái thất bại!");
     }
   });
@@ -305,9 +317,9 @@ const PayrollPage: React.FC = () => {
     recalculateMutation.mutate(runIdNumber);
   };
 
-  const handleUpdateStatus = (status: string) => {
+  const handleUpdateStatus = (status: string, confirmWarnings = false) => {
     if (!runIdNumber) return;
-    updateRunStatusMutation.mutate({ id: runIdNumber, status });
+    updateRunStatusMutation.mutate({ id: runIdNumber, status, confirmWarnings });
   };
 
   const handleEditDeductionClick = (payslip: PayslipResponse) => {
@@ -610,6 +622,15 @@ const PayrollPage: React.FC = () => {
                 </CardContent>
               )}
             </Card>
+
+            {canUsePayrollAi && runIdNumber && (
+              <PayrollAnomalyReviewPanel
+                anomalies={payrollAnomalies}
+                canConfirmWarnings={isHRAdmin && currentRun?.status === "COMPLETED"}
+                isPublishing={updateRunStatusMutation.isPending}
+                onConfirmWarnings={() => handleUpdateStatus("PUBLISHED", true)}
+              />
+            )}
 
             {/* Bảng chi tiết lương nhân viên */}
             {selectedRunId === "all" ? (

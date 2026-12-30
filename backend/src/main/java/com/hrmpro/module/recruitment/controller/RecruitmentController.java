@@ -11,12 +11,18 @@ import com.hrmpro.module.organization.entity.Position;
 import com.hrmpro.module.organization.repository.DepartmentRepository;
 import com.hrmpro.module.organization.repository.PositionRepository;
 import com.hrmpro.module.recruitment.dto.ApplicationDto;
+import com.hrmpro.module.recruitment.dto.GenerateJdRequest;
+import com.hrmpro.module.recruitment.dto.GeneratedJdDto;
 import com.hrmpro.module.recruitment.dto.InterviewDto;
+import com.hrmpro.module.recruitment.dto.InterviewSuggestionDto;
 import com.hrmpro.module.recruitment.dto.JobPostingDto;
 import com.hrmpro.module.recruitment.entity.Application;
 import com.hrmpro.module.recruitment.entity.Interview;
 import com.hrmpro.module.recruitment.entity.JobPosting;
+import com.hrmpro.module.recruitment.service.InterviewOptimizerService;
+import com.hrmpro.module.recruitment.service.RecruitmentAiService;
 import com.hrmpro.module.recruitment.service.RecruitmentService;
+import com.hrmpro.module.recruitment.service.ResumeScreeningService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +40,9 @@ import java.util.stream.Collectors;
 public class RecruitmentController {
 
     private final RecruitmentService recruitmentService;
+    private final RecruitmentAiService recruitmentAiService;
+    private final ResumeScreeningService resumeScreeningService;
+    private final InterviewOptimizerService interviewOptimizerService;
     private final DepartmentRepository departmentRepository;
     private final PositionRepository positionRepository;
     private final EmployeeRepository employeeRepository;
@@ -62,6 +71,19 @@ public class RecruitmentController {
         JobPosting job = convertToEntity(dto);
         JobPosting created = recruitmentService.createJob(job, principal.getEmployeeId());
         return ResponseEntity.ok(ApiResponse.ok(convertToDto(created)));
+    }
+
+    @PostMapping("/jobs/generate-jd")
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<ApiResponse<GeneratedJdDto>> generateJobDescription(
+            @Valid @RequestBody GenerateJdRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        GeneratedJdDto generated = recruitmentAiService.generateJobDescription(
+                request,
+                principal != null ? principal.getEmployeeId() : null,
+                resolveRequesterRole(principal)
+        );
+        return ResponseEntity.ok(ApiResponse.ok(generated));
     }
 
     @PutMapping("/jobs/{id}")
@@ -111,6 +133,25 @@ public class RecruitmentController {
             @RequestParam(required = false) String rejectedReason) {
         Application updated = recruitmentService.updateApplicationStage(id, stage, rejectedReason);
         return ResponseEntity.ok(ApiResponse.ok(convertToDto(updated)));
+    }
+
+    @PostMapping("/applications/{id}/screen")
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<ApiResponse<ApplicationDto>> screenApplication(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        Application screened = resumeScreeningService.screenApplication(
+                id,
+                principal != null ? principal.getEmployeeId() : null,
+                resolveRequesterRole(principal)
+        );
+        return ResponseEntity.ok(ApiResponse.ok(convertToDto(screened)));
+    }
+
+    @GetMapping("/applications/{id}/interview-suggestions")
+    @PreAuthorize("hasRole('RECRUITER')")
+    public ResponseEntity<ApiResponse<List<InterviewSuggestionDto>>> getInterviewSuggestions(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok(interviewOptimizerService.suggestInterviewSlots(id)));
     }
 
     // ─── INTERVIEWS ───────────────────────────────────────────────────────────────
@@ -170,6 +211,19 @@ public class RecruitmentController {
 
     // ─── CONVERTERS ───────────────────────────────────────────────────────────────
 
+    private String resolveRequesterRole(UserPrincipal principal) {
+        if (principal == null || principal.getAuthorities() == null) {
+            return null;
+        }
+        return principal.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .filter(authority -> authority != null && authority.startsWith("ROLE_"))
+                .map(authority -> authority.substring("ROLE_".length()))
+                .filter(role -> "RECRUITER".equals(role))
+                .findFirst()
+                .orElse(null);
+    }
+
     private JobPostingDto convertToDto(JobPosting entity) {
         return JobPostingDto.builder()
                 .id(entity.getId())
@@ -227,6 +281,9 @@ public class RecruitmentController {
                 .source(entity.getSource())
                 .stage(entity.getStage())
                 .rejectedReason(entity.getRejectedReason())
+                .aiMatchScore(entity.getAiMatchScore())
+                .aiAnalysis(entity.getAiAnalysis())
+                .aiRecommendation(entity.getAiRecommendation())
                 .appliedAt(entity.getAppliedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .build();
@@ -248,6 +305,9 @@ public class RecruitmentController {
                 .source(dto.getSource())
                 .stage(dto.getStage())
                 .rejectedReason(dto.getRejectedReason())
+                .aiMatchScore(dto.getAiMatchScore())
+                .aiAnalysis(dto.getAiAnalysis())
+                .aiRecommendation(dto.getAiRecommendation())
                 .appliedAt(dto.getAppliedAt())
                 .updatedAt(dto.getUpdatedAt())
                 .build();

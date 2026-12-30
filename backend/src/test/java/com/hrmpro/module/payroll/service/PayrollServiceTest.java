@@ -8,6 +8,7 @@ import com.hrmpro.module.employee.entity.Employee;
 import com.hrmpro.module.employee.repository.ContractRepository;
 import com.hrmpro.module.employee.repository.EmployeeRepository;
 import com.hrmpro.module.payroll.entity.EmployeeAllowance;
+import com.hrmpro.module.payroll.entity.PayrollAnomaly;
 import com.hrmpro.module.payroll.entity.PayrollRun;
 import com.hrmpro.module.payroll.entity.Payslip;
 import com.hrmpro.module.payroll.entity.SalaryConfig;
@@ -51,6 +52,7 @@ class PayrollServiceTest {
     @Mock private ContractRepository contractRepository;
     @Mock private AttendanceSummaryRepository attendanceSummaryRepository;
     @Mock private MinioService minioService;
+    @Mock private PayrollAnomalyService payrollAnomalyService;
 
     @InjectMocks
     private PayrollService payrollService;
@@ -255,13 +257,58 @@ class PayrollServiceTest {
 
         when(payrollRunRepository.findById(10L)).thenReturn(Optional.of(run));
         when(payslipRepository.findByPayrollRunId(10L)).thenReturn(List.of(payslip));
+        when(payrollAnomalyService.reviewRun(run)).thenReturn(List.of());
         when(payrollRunRepository.save(any(PayrollRun.class))).thenAnswer(i -> i.getArgument(0));
 
-        PayrollRun updatedRun = payrollService.updatePayrollRunStatus(10L, "PUBLISHED");
+        PayrollRun updatedRun = payrollService.updatePayrollRunStatus(10L, "PUBLISHED", false);
 
         assertThat(updatedRun.getStatus()).isEqualTo("PUBLISHED");
         verify(minioService).uploadFile(eq("test-payslip-bucket"), contains("payslip-emp-EMP001.pdf"), any(), eq("application/pdf"));
         verify(payslipRepository).save(argThat(p -> p.getPdfUrl() != null && p.getPdfUrl().contains("payslip-emp-EMP001.pdf")));
+    }
+
+    @Test
+    @DisplayName("updatePayrollRunStatus — critical anomaly thì chặn publish")
+    void updatePayrollRunStatus_BlocksCriticalAnomalies() {
+        PayrollRun run = PayrollRun.builder().id(10L).year(2026).month(6).status("COMPLETED").build();
+        PayrollAnomaly anomaly = PayrollAnomaly.builder()
+                .payrollRun(run)
+                .ruleCode("MISSING_PAYSLIP")
+                .severity("CRITICAL")
+                .message("Thiếu phiếu lương cho nhân viên active/probation.")
+                .build();
+
+        when(payrollRunRepository.findById(10L)).thenReturn(Optional.of(run));
+        when(payrollAnomalyService.reviewRun(run)).thenReturn(List.of(anomaly));
+
+        assertThatThrownBy(() -> payrollService.updatePayrollRunStatus(10L, "PUBLISHED", false))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("critical payroll anomalies");
+
+        verify(payrollRunRepository, never()).save(any(PayrollRun.class));
+        verify(minioService, never()).uploadFile(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("updatePayrollRunStatus — warning cần HR confirmation trước khi publish")
+    void updatePayrollRunStatus_RequiresConfirmationForWarnings() {
+        PayrollRun run = PayrollRun.builder().id(10L).year(2026).month(6).status("COMPLETED").build();
+        PayrollAnomaly warning = PayrollAnomaly.builder()
+                .payrollRun(run)
+                .ruleCode("SALARY_CHANGE_OVER_15_PERCENT")
+                .severity("WARNING")
+                .message("Lương thực nhận thay đổi trên 15%.")
+                .build();
+
+        when(payrollRunRepository.findById(10L)).thenReturn(Optional.of(run));
+        when(payrollAnomalyService.reviewRun(run)).thenReturn(List.of(warning));
+
+        assertThatThrownBy(() -> payrollService.updatePayrollRunStatus(10L, "PUBLISHED", false))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("requires HR confirmation");
+
+        verify(payrollRunRepository, never()).save(any(PayrollRun.class));
+        verify(minioService, never()).uploadFile(any(), any(), any(), any());
     }
 
     @Test

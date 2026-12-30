@@ -1,6 +1,7 @@
 package com.hrmpro.common.scheduler;
 
 import com.hrmpro.common.service.EmailService;
+import com.hrmpro.module.attendance.service.AttendanceAnomalyService;
 import com.hrmpro.module.employee.entity.Contract;
 import com.hrmpro.module.employee.entity.Employee;
 import com.hrmpro.module.leave.entity.LeaveBalance;
@@ -42,6 +43,7 @@ public class HrmAutomationScheduler {
     private final LeaveTypeRepository leaveTypeRepository;
     private final EmailService emailService;
     private final NotificationService notificationService;
+    private final AttendanceAnomalyService attendanceAnomalyService;
 
     /**
      * Hàm sinh HTML Template Email dùng chung, đảm bảo tính thẩm mỹ, nhất quán và responsive
@@ -388,6 +390,21 @@ public class HrmAutomationScheduler {
             }
         } catch (Exception e) {
             log.error("Lỗi khi cập nhật phép thâm niên: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Tác vụ 5: Phát hiện bất thường chấm công hàng ngày sau khi dữ liệu tổng hợp đã sẵn sàng.
+     */
+    @Scheduled(cron = "0 30 1 * * ?")
+    @Transactional
+    public void attendanceAnomalyDetectionJob() {
+        log.info("Bắt đầu tác vụ phát hiện bất thường chấm công...");
+        try {
+            int detected = attendanceAnomalyService.detectDailyAnomalies().size();
+            log.info("Đã phát hiện {} cảnh báo chấm công mới.", detected);
+        } catch (Exception e) {
+            log.error("Lỗi khi phát hiện bất thường chấm công: {}", e.getMessage());
         }
     }
 }

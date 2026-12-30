@@ -1,6 +1,12 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { performanceApi, type PerformanceReviewResponse, type KpiRecordResponse } from "../api/performanceApi";
+import {
+  performanceApi,
+  type GeneratedReviewDraftResponse,
+  type PerformanceReviewResponse,
+  type KpiRecordResponse
+} from "../api/performanceApi";
+import { PerformanceReviewAiButton } from "../components/PerformanceReviewAiButton";
 import { usePermission } from "../../../hooks/usePermission";
 import { toast } from "sonner";
 import {
@@ -85,6 +91,7 @@ const PerformancePage: React.FC = () => {
 
   const isHR = can("performance:write");
   const isManager = user?.roles?.includes("MANAGER");
+  const canUsePerformanceAi = can("ai:performance") && (isManager || isHR);
 
   // Form State tạo đợt đánh giá (Review Cycle)
   const [isCreateCycleOpen, setIsCreateCycleOpen] = useState(false);
@@ -106,6 +113,8 @@ const PerformancePage: React.FC = () => {
   const [selectedReview, setSelectedReview] = useState<PerformanceReviewResponse | null>(null);
   const [reviewerScore, setReviewerScore] = useState<number>(3);
   const [kpis, setKpis] = useState<KpiRecordResponse[]>([]);
+  const [reviewDraftNotes, setReviewDraftNotes] = useState("");
+  const [aiReviewDraft, setAiReviewDraft] = useState<GeneratedReviewDraftResponse | null>(null);
 
   // Dialog Xem Chi Tiết
   const [isViewDetailOpen, setIsViewDetailOpen] = useState(false);
@@ -180,6 +189,17 @@ const PerformancePage: React.FC = () => {
     },
     onError: (error: any) => {
       toast.error(error.message || "Lỗi đánh giá.");
+    },
+  });
+
+  const generateReviewDraftMutation = useMutation({
+    mutationFn: (id: number) => performanceApi.generateReviewDraft(id),
+    onSuccess: (draft) => {
+      setAiReviewDraft(draft);
+      toast.success("Đã tạo nháp đánh giá bằng AI.");
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Không thể tạo nháp đánh giá.");
     },
   });
 
@@ -265,6 +285,8 @@ const PerformancePage: React.FC = () => {
   const openManagerEvalModal = (review: PerformanceReviewResponse) => {
     setSelectedReview(review);
     setReviewerScore(Number(review.reviewerScore) || 3);
+    setReviewDraftNotes("");
+    setAiReviewDraft(null);
     // Load existing KPIs or start with a default layout
     if (review.kpis && review.kpis.length > 0) {
       setKpis(review.kpis);
@@ -276,6 +298,27 @@ const PerformancePage: React.FC = () => {
       ]);
     }
     setIsManagerEvalOpen(true);
+  };
+
+  const handleGenerateReviewDraft = () => {
+    if (!selectedReview) return;
+    if (canUsePerformanceAi) {
+      generateReviewDraftMutation.mutate(selectedReview.id);
+    }
+  };
+
+  const handleApplyReviewDraft = () => {
+    if (!aiReviewDraft) return;
+    setReviewDraftNotes([
+      aiReviewDraft.reviewerCommentDraft,
+      "",
+      "Mục tiêu kỳ tới:",
+      aiReviewDraft.goalsNextDraft,
+      "",
+      "Ghi chú rủi ro:",
+      aiReviewDraft.riskNotes || "Không có"
+    ].join("\n"));
+    setAiReviewDraft(null);
   };
 
   const openDetailModal = async (review: PerformanceReviewResponse) => {
@@ -739,6 +782,29 @@ const PerformancePage: React.FC = () => {
           </div>
 
           <form onSubmit={handleManagerEvalSubmit} className="space-y-6 pt-2">
+            {canUsePerformanceAi && (
+              <PerformanceReviewAiButton
+                draft={aiReviewDraft}
+                isGenerating={generateReviewDraftMutation.isPending}
+                onGenerate={handleGenerateReviewDraft}
+                onApply={handleApplyReviewDraft}
+                onDismiss={() => setAiReviewDraft(null)}
+              />
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="review-draft-notes" className="text-sm font-semibold text-muted-foreground">
+                Nháp nhận xét quản lý
+              </Label>
+              <Textarea
+                id="review-draft-notes"
+                rows={5}
+                value={reviewDraftNotes}
+                onChange={(e) => setReviewDraftNotes(e.target.value)}
+                placeholder="Dùng AI draft hoặc nhập nhận xét thủ công để đối chiếu khi chấm điểm."
+              />
+            </div>
+
             <div className="space-y-2">
               <Label className="text-sm font-semibold text-muted-foreground">Điểm đánh giá của Quản lý trực tiếp (Reviewer Score - Thang điểm 1-5)</Label>
               <div className="flex items-center gap-4">

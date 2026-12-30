@@ -82,13 +82,13 @@ const HelpPage: React.FC = () => {
     {
       id: "payroll",
       category: "Lương & Thưởng",
-      title: "Xem và tải phiếu lương (Payslip)",
+      title: "Xem và tải phiếu lương",
       description: "Xem chi tiết bảng tính lương cá nhân hàng tháng và tải file PDF để lưu trữ.",
       icon: <DollarSign className="h-5 w-5 text-teal-500" />,
       tags: ["payroll", "luong", "payslip", "phieu luong", "thuong"],
       allowedRoles: ["SUPER_ADMIN", "HR_ADMIN", "EMPLOYEE"],
       steps: [
-        "Di chuyển đến phân hệ 'Lương & Payslip'.",
+        "Di chuyển đến phân hệ 'Lương & Phiếu lương'.",
         "Chọn kỳ lương tháng/năm bạn muốn tra cứu từ danh sách bộ lọc.",
         "Bảng chi tiết lương bao gồm: Lương cơ bản, các khoản phụ cấp, thưởng KPI, các khoản khấu trừ (bảo hiểm, thuế) và Lương thực nhận (Net Salary).",
         "Nếu muốn lưu trữ, chọn 'Tải phiếu lương' ở góc trên cùng của bảng lương để tải file PDF về thiết bị.",
@@ -120,7 +120,7 @@ const HelpPage: React.FC = () => {
       steps: [
         "Truy cập phân hệ 'Quản lý tài khoản' (chỉ dành cho Super Admin).",
         "Bấm 'Thêm tài khoản' để cấp thông tin đăng nhập mới cho nhân viên mới vào.",
-        "Gán vai trò phù hợp (Super Admin, HR Admin, Manager, Employee...) để cấp quyền tương ứng trên hệ thống.",
+        "Gán vai trò phù hợp (Super Admin, HR Admin, Manager, Nhân viên...) để cấp quyền tương ứng trên hệ thống.",
         "Khóa hoặc kích hoạt lại tài khoản khi nhân viên thay đổi trạng thái làm việc.",
       ],
     },
@@ -208,7 +208,7 @@ const HelpPage: React.FC = () => {
     // Nhóm Điều hướng nhanh
     {
       keys: ["Ctrl", "Alt", "D"],
-      description: "Đi tới trang Bảng điều khiển (Dashboard) (hỗ trợ cả Alt+D)",
+      description: "Đi tới trang bảng điều khiển (hỗ trợ cả Alt+D)",
       category: "Điều hướng nhanh",
       actionType: "navigation",
     },
@@ -489,7 +489,7 @@ const HelpPage: React.FC = () => {
                     Bạn có thể sử dụng các tổ hợp phím tắt trên từ bất kỳ màn hình nào trong ứng dụng. Hãy thử nhấn{" "}
                     <kbd className="px-1 py-0.5 bg-muted border rounded font-mono text-[10px] shadow-sm">Ctrl</kbd> +{" "}
                     <kbd className="px-1 py-0.5 bg-muted border rounded font-mono text-[10px] shadow-sm">Alt</kbd> +{" "}
-                    <kbd className="px-1 py-0.5 bg-muted border rounded font-mono text-[10px] shadow-sm">D</kbd> ngay bây giờ để quay về Bảng điều khiển (Dashboard) của bạn hoặc{" "}
+                    <kbd className="px-1 py-0.5 bg-muted border rounded font-mono text-[10px] shadow-sm">D</kbd> ngay bây giờ để quay về bảng điều khiển của bạn hoặc{" "}
                     <kbd className="px-1 py-0.5 bg-muted border rounded font-mono text-[10px] shadow-sm">Ctrl</kbd> +{" "}
                     <kbd className="px-1 py-0.5 bg-muted border rounded font-mono text-[10px] shadow-sm">Shift</kbd> +{" "}
                     <kbd className="px-1 py-0.5 bg-muted border rounded font-mono text-[10px] shadow-sm">M</kbd> để mở nhanh hộp thoại Chat!

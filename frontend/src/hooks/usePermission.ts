@@ -11,7 +11,8 @@ const ROLE_PERMISSIONS: Record<string, string[]> = {
     "payroll:read", "payroll:run", "payroll:publish", "payroll:export",
     "performance:read", "performance:write",
     "recruitment:read", "recruitment:write",
-    "report:read"
+    "report:read",
+    "ai:use", "ai:admin", "ai:performance", "ai:payroll"
   ],
   HR_STAFF: [
     "employee:read", "employee:write",
@@ -20,23 +21,27 @@ const ROLE_PERMISSIONS: Record<string, string[]> = {
     "leave:read",
     "payroll:read",
     "recruitment:read", "recruitment:write",
-    "report:read"
+    "report:read",
+    "ai:use", "ai:payroll"
   ],
   MANAGER: [
     "employee:read",
     "attendance:read",
     "leave:read", "leave:approve",
-    "performance:read", "performance:write"
+    "performance:read", "performance:write",
+    "ai:use", "ai:performance"
   ],
   RECRUITER: [
-    "recruitment:read", "recruitment:write"
+    "recruitment:read", "recruitment:write",
+    "ai:use", "ai:recruitment"
   ],
   EMPLOYEE: [
     "employee:self",
     "attendance:me",
     "leave:me",
     "payroll:me",
-    "performance:me"
+    "performance:me",
+    "ai:use"
   ]
 };
 
