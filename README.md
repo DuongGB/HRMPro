@@ -13,9 +13,9 @@ Dự án được thiết kế theo kiến trúc full-stack hiện đại với 
 
 ## Video giới thiệu HRMPro
 
-[![Xem video HRMPro – quản lý nhân sự và trợ lý AI](docs/media/hrmpro-demo.jpg)](docs/media/hrmpro-demo.mp4)
+![Demo HRMPro – quản lý nhân sự và trợ lý AI](docs/media/hrmpro-demo.webp)
 
-[Xem hoặc tải video Full HD](docs/media/hrmpro-demo.mp4) · 52 giây · Phụ đề tiếng Việt · Không âm thanh
+[Mở video Full HD để tạm dừng hoặc tua](docs/media/hrmpro-demo.mp4) · 52 giây · Phụ đề tiếng Việt · Không âm thanh
 
 | Thời điểm | Nội dung |
 | --- | --- |
